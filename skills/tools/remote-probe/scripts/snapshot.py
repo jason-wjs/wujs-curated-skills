@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 COLLECTOR = Path(__file__).resolve().with_name("collect.py")
-VALIDATE = runpy.run_path(str(COLLECTOR.with_name("compare.py")))["validate"]
+COMPARISON = runpy.run_path(str(COLLECTOR.with_name("compare.py")))
 
 
 def remote(alias, options):
@@ -25,10 +25,10 @@ def remote(alias, options):
     try:
         proc = subprocess.run(cmd, input=program, capture_output=True, timeout=35)
         if proc.returncode == 0:
-            result = json.loads(proc.stdout)
+            result = COMPARISON["decode"](proc.stdout)
             if isinstance(result, dict) and result.get("state") == "host_mismatch":
                 return {"state": "host_mismatch"}
-            VALIDATE(result, options)
+            COMPARISON["validate"](result, options)
             return result
     except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError,
             subprocess.TimeoutExpired):

@@ -32,6 +32,10 @@ locally on the target and selects requested IDs from a tasks map. Only
 recognized phases leave the collector. It never returns command lines,
 environment variables, queue logs or raw stderr. Avoid querying an unverified
 daemon. A missing ID can indicate a different queue or a cleaned record.
+If the client fails, every requested ID is retained with phase `unknown`.
+This allows comparison to reject samples for a different set of jobs.
+Duplicate keys in queue data, SSH replies or saved samples make the
+corresponding observation unreliable and are rejected.
 
 ## Comparing samples
 

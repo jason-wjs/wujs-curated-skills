@@ -6,8 +6,10 @@ import json
 import math
 from pathlib import Path
 import re
+import runpy
 import sys
 
+decode = runpy.run_path(str(Path(__file__).resolve().with_name("collect.py")))["decode"]
 MAPS = ("pid", "log", "artifact", "disk")
 PHASES = {"Running", "Paused", "Queued", "Stashed", "Locked", "Done", "not_observed", "unknown"}
 
@@ -75,7 +77,7 @@ def validate(data, request=None):
         if kind not in fields:
             continue
         group = data[kind]
-        if group == {"state": "unknown"}:
+        if kind != "pueue" and group == {"state": "unknown"}:
             missing.append(kind)
         elif kind == "mem":
             require(set(group) == {"total_bytes", "available_bytes"} and count(group["total_bytes"]))
@@ -132,7 +134,7 @@ def compare(before, after):
     for kind in ("mem", "gpu", "pueue"):
         if kind in fields:
             a, b = before[kind], after[kind]
-            if kind == "pueue" and {"state": "unknown"} not in (a, b):
+            if kind == "pueue":
                 require(a.keys() == b.keys())
             result[kind] = [a, b]
     return result
@@ -147,7 +149,7 @@ def main():
         data = []
         for path in (args.before, args.after):
             require(path.is_file() and not path.is_symlink())
-            data.append(json.loads(path.read_bytes()))
+            data.append(decode(path.read_bytes()))
         result = compare(*data)
     except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError):
         parser.error("use two valid probes of the same host and fields, oldest first")

@@ -11,6 +11,16 @@ import stat
 import subprocess
 
 
+def decode(raw):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate JSON key")
+        return obj
+
+    return json.loads(raw, object_pairs_hook=unique)
+
+
 def utc(t=None):
     dt = datetime.datetime
     tz = datetime.timezone.utc
@@ -92,7 +102,7 @@ def gpus():
 
 def queue(ids):
     # Only emit whitelisted states. Status JSON can include command lines and secrets.
-    tasks = json.loads(command(["pueue", "status", "--json"]))["tasks"]
+    tasks = decode(command(["pueue", "status", "--json"]))["tasks"]
     if not isinstance(tasks, dict):
         raise ValueError("unrecognized queue")
     result = {}
@@ -133,9 +143,12 @@ def collect(options):
     if options["gpu"]:
         report["gpu"] = observe("gpu", gpus)
     if options["pueue_id"]:
-        report["pueue"] = observe("pueue", queue, options["pueue_id"])
-        if any(v == "unknown" for v in report["pueue"].values()) and "pueue" not in missing:
+        phases = observe("pueue", queue, options["pueue_id"])
+        if "pueue" in missing:
+            phases = {str(number): "unknown" for number in options["pueue_id"]}
+        elif "unknown" in phases.values():
             missing.append("pueue")
+        report["pueue"] = phases
     report["unknown"] = missing
     report["state"] = "partial" if missing else "ok"
     return report

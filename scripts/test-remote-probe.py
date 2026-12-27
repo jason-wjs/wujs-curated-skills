@@ -196,9 +196,33 @@ os.execv(sys.executable,[sys.executable,'-I','-B','-'])
         b = self.cli(*args)
         result = self.diff(a, b, code=1)
         self.assertEqual("unknown", result["pid"]["7"]["state"])
+        self.assertEqual({"4": "unknown"}, result["pueue"][0])
         self.assertEqual("Queued", result["pueue"][1]["4"])
         self.assertEqual(100, result["gpu"][1][0]["used_mib"])
         self.assertEqual("partial", result["state"])
+
+    def test_unavailable_queue_preserves_selectors_and_blocks_unrelated_comparisons(self):
+        a = self.cli("--pueue-id", "5", "--pueue-id", "6", code=1)
+        b = self.cli("--pueue-id", "5", "--pueue-id", "7", code=1)
+        self.assertIsNone(self.diff(a, b, code=2))
+        self.assertEqual({"5": "unknown", "6": "unknown"}, a["pueue"])
+        self.tool("pueue", """print('{"tasks":{"7":{"status":"Running"}}}')""")
+        self.assertIsNone(self.diff(a, self.cli("--pueue-id", "7"), code=2))
+        self.assertEqual("partial", self.diff(a, self.cli("--pueue-id", "6", "--pueue-id", "5"),
+                                              code=1)["state"])
+
+    def test_transport_rejects_anonymous_queue_failure_and_duplicate_fields(self):
+        data = dict(host=HOST, sampled_utc="2026-01-02T01:00:00+00:00", state="partial",
+                    pueue={"state": "unknown"}, unknown=["pueue"])
+        duplicate = json.dumps(dict(data, pueue={"6": "unknown"})).replace(
+            '"6": "unknown"', '"6": "Done", "6": "unknown"')
+        for raw in (json.dumps(data), duplicate):
+            self.tool("ssh", f"print({raw!r})")
+            self.assertEqual("unknown", self.cli("--ssh", "node", "--pueue-id", "6", code=2)["state"])
+
+    def test_queue_rejects_ambiguous_job_id(self):
+        self.tool("pueue", """print('{"tasks":{"8":{"status":"Done"},"8":{"status":"Running"}}}')""")
+        self.assertEqual({"8": "unknown"}, self.cli("--pueue-id", "8", code=1)["pueue"])
 
     def test_unexpected_gpu_format_leaves_other_fields_available(self):
         for line in ("0, 101, 20, 300", "1, secret, 20, 300", "0, 0, -2, 20"):
