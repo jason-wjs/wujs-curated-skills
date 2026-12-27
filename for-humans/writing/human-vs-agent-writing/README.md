@@ -5,13 +5,16 @@ agent defaults. It explains why agent writing can remain fluent while
 feeling choppy or semantically sloppy. It is for people, not an installable
 agent skill.
 
-The article draws on `skills/writing/humanizer`, `skills/writing/general-writing`,
-`skills/writing/better-usage`, `skills/writing/writing-cadence`, and
-`skills/writing/academic-voice`, together with the non-autoregressive, abstract,
-and paper writing skills. It treats agent-like patterns as properties of
-passages, then develops possible explanations in terms of audience
-specification, training, and local prediction. The patterns support analysis
-and revision; they do not establish authorship.
+The article draws on the collection's work on formulaic prose, word choice,
+rhythm, scholarly voice and whole-draft transitions. Find the current
+[editing examples](../../../skills/writing/general-writing/references/index.md)
+under general writing, alongside separate guidance for
+[abstracts](../../../skills/writing/abstract-writing/SKILL.md) and
+[papers](../../../skills/writing/paper-writing/SKILL.md).
+
+The article treats agent-like patterns as properties of passages and explores
+possible explanations in terms of audience specification, training and local
+prediction. These patterns can guide revision. They cannot establish authorship.
 
 The project inherits its preamble and running header from
 `../raw-latex-template`. The title card and public metadata commands come from
@@ -50,8 +53,7 @@ headings, examples, page numbers, and table of contents.
 
 ## Sources
 
-The document summarizes this repository's modified Humanizer and general
-writing skills. Humanizer builds on Siqi Chen's `humanizer`, and general
-writing builds on Peter Yang's `no-ai-slop`. Both upstream projects use the MIT
-License. The companion `../ACKNOWLEDGMENTS.md` and the component license files
-contain the full attribution.
+The document summarizes this repository's adaptations of Siqi Chen's
+`humanizer` and Peter Yang's `no-ai-slop`. Both upstream projects use the MIT
+License. The companion [acknowledgments](../ACKNOWLEDGMENTS.md) link to the
+original projects and the license files.

@@ -127,6 +127,11 @@ docs = [*repo.glob("*.md"), *(repo / "docs").rglob("*.md"), *(repo / "evals").gl
         *(repo / "skills").rglob("*.md"), *human_root.rglob("*.md")]
 for doc in docs:
     body = re.sub(r"```.*?```", "", read(doc), flags=re.S)
+    if human_root in doc.parents:
+        # An empty directory left over from a move is not an installed package.
+        for path in re.findall(r"`(skills/[a-z0-9-]+/[a-z0-9-]+)/?`", body):
+            if Path(path) not in manifest_entries:
+                errors.append(f"{rel(doc)}: unknown local skill path {path}")
     if doc.name == "SKILL.md":
         obsolete = set(re.findall(r"\$([a-z][a-z0-9-]*)", body)) & retired
         if obsolete:
