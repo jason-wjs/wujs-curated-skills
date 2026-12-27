@@ -55,8 +55,10 @@ No patent-specific skill or patent example corpus is bundled.
 
 `paper-writing` replaces the removed personal `research-paper-writing` skill.
 `general-writing` replaces the redundant personal `edit-article` entrypoint.
-All seventeen names from academic-writing-skills remain available. See [verified pruning](../../docs/install.md#compatibility) before removing
-obsolete research-paper-writing and edit-article copies. The original academic-writing-skills checkout is retained for comparison.
+For older style commands ask `general-writing` about the specific difficulty.
+For the former `writing` router, name the final deliverable directly.
+See [command migration](../../docs/install.md#retired-commands) and
+[verified pruning](../../docs/install.md#compatibility) before removing older copies.
 
 ## Maintenance
 

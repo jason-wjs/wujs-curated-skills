@@ -114,16 +114,6 @@ for directory in skill_dirs:
     if explicit != codex_explicit:
         errors.append(f"{rel(skill)}: explicit invocation differs between Codex and Claude/Cursor")
 
-    # Validate real relative Markdown resource links, excluding fenced examples.
-    for doc in directory.rglob("*.md"):
-        body = re.sub(r"```.*?```", "", read(doc), flags=re.S)
-        for target in re.findall(r"\]\(([^\s)]+)\)", body):
-            target = unquote(target.split("#", 1)[0])
-            if not target or "://" in target or target.startswith(("/", "mailto:")):
-                continue
-            if not (doc.parent / target).exists():
-                errors.append(f"{rel(doc)}: missing linked resource {target}")
-
 top_readme = repo / "README.md"
 
 # Human companions remain outside installable skills, but their navigation must
@@ -131,8 +121,16 @@ top_readme = repo / "README.md"
 human_root = repo / "for-humans"
 for skill in human_root.rglob("SKILL.md"):
     errors.append(f"{rel(skill)}: human materials must not be installable skills")
-for doc in human_root.rglob("*.md"):
+# Check local links in installable packages and in the guides used for migration.
+retired = set(manifest.get("deprecated_skill_names", []))
+docs = [*repo.glob("*.md"), *(repo / "docs").rglob("*.md"), *(repo / "evals").glob("*.md"),
+        *(repo / "skills").rglob("*.md"), *human_root.rglob("*.md")]
+for doc in docs:
     body = re.sub(r"```.*?```", "", read(doc), flags=re.S)
+    if doc.name == "SKILL.md":
+        obsolete = set(re.findall(r"\$([a-z][a-z0-9-]*)", body)) & retired
+        if obsolete:
+            errors.append(f"{rel(doc)}: retired command(s) {sorted(obsolete)}")
     for target in re.findall(r"\]\(([^\s)]+)\)", body):
         target = unquote(target.split("#", 1)[0])
         if not target or "://" in target or target.startswith(("/", "mailto:")):

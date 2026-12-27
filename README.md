@@ -152,11 +152,14 @@ Skills preserve local knowledge and chosen workflows while leaving routine
 execution to the agent. See [curation principles](docs/authoring-guidelines.md#curation-principles)
 and [portable coding preferences](docs/coding-preferences.md).
 
-`to-spec` captures requirements; `handoff` records execution state and links the
-spec. `deslop` is an on-demand cleanup for unnecessary defensive complexity.
-Existing optional commands remain available; installation is not a claim that
-every skill should run on every task.
+Give an agreed change directly to the agent. Use `to-spec` for a written
+specification and `handoff` for the next session. Check [retired commands](docs/install.md#retired-commands)
+before migrating saved prompts. Style edits now share `general-writing`.
 
-The installer copies complete skill directories; it does not change your global
-AGENTS.md/CLAUDE.md or install mandatory review hooks. See
+For a known remote job, explicitly request [remote-probe](skills/tools/remote-probe/SKILL.md).
+For experimental claims, [research](skills/engineering/research/SKILL.md)
+includes optional [paired measurements and missing-data bounds](skills/engineering/research/evidence-checks.md).
+
+The installer copies complete skill directories and leaves your global
+AGENTS.md, CLAUDE.md and review preferences alone. See
 [compatibility checks](docs/harness-compatibility.md) for scope and verification.

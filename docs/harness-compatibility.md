@@ -44,9 +44,13 @@ the selected names, paths, descriptions, errors and enabled flags via
 duplicate probe then adds one legacy copy inside that same temporary home
 and reports the paths returned by the client.
 
-On Linux and macOS with Codex CLI 0.180.0, the respective isolated profiles
-returned 38, 36 and 9 curated entries. A duplicate in the two user roots
-produced two rows. An enabled native entry can still be explicit-only.
+With Codex CLI 0.180.0, clean isolated installations returned 29 entries
+on the Linux workstation, 27 on macOS and 9 on the Linux compute host.
+A duplicate in the two user roots produced two rows. An enabled native
+entry can still be explicit-only. An upgrade may retain excluded copies
+and personal disablement rules. Inspect both the returned paths and
+the enabled flags before interpreting a difference in counts.
+
 A separate T3 Code session check exposed personal names and paths with
 empty descriptions, and omitted explicit-only entries from the implicit
 menu. Machine preferences further reduced that menu. These are observations

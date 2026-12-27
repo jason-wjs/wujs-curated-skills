@@ -209,6 +209,16 @@ this repository.
 
 ## Repository-Native Skills
 
+### `skills/tools/remote-probe`
+
+The [entry](../skills/tools/remote-probe/SKILL.md), collector and local
+comparison tool were written for this collection. They use the Python
+standard library and existing system clients. No upstream tool code is
+bundled. Check [OpenSSH client options](https://man.openbsd.org/ssh_config)
+and [Pueue versions](https://github.com/Nukesor/pueue/releases) when adapting
+the transport or the optional queue parser. The latter consumes selected
+phases only, as detailed in the [field guide](../skills/tools/remote-probe/fields.md).
+
 ### `skills/engineering/bootstrap-shared-server`
 
 - Local source: `skills/engineering/bootstrap-shared-server/SKILL.md`
@@ -222,8 +232,7 @@ this repository.
 
 ## Local Installed Skills
 
-Some initial skill baselines were copied from the local Codex installation
-under `/home/humanoid/.codex/skills/`.
+Some initial skill baselines were copied from a local Codex installation.
 
 - `bcecmd` is maintained here as a local tool workflow skill.
 - `obsidian-vault` is maintained here as an Obsidian workflow skill, with
