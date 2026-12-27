@@ -5,9 +5,9 @@ share this writing collection. Its name reflects that broader scope.
 
 Seventeen retained entrypoints from academic-writing-skills, simplified around
 user preferences and task-specific evidence. Install with this repository's
-installer; it includes the complete writing collection, so relative sibling
-references work in copy and symlink layouts. Copying one folder manually may
-omit its shared references.
+installer. The full catalog, workstation and macbook include this collection.
+The compute profile omits it. Copying a single folder manually can break
+relative links to shared references.
 
 ## Editing defaults
 
@@ -16,6 +16,11 @@ the single maintained source for editing preferences. Sentence polishing keeps
 structure by default; paragraph polishing permits reorganization. Facts,
 arguments, evidence strength, and necessary conditions remain intact. Missing
 premises or evidence are reported outside the prose. No mandatory style chain.
+
+Edit a guide within the requested scope. Build a companion PDF only when
+the deliverable calls for it. For a full LaTeX literature review, verify
+cited-key coverage with the [ledger check](./literature-review/SKILL.md)
+and compare claims with the actual passages.
 
 ## Entrypoints
 

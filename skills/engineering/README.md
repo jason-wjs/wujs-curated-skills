@@ -1,6 +1,9 @@
 # Engineering
 
-Engineering workflows and focused reviews.
+Trace a real caller when choosing an interface or simplifying a diff.
+Distinguish read-only diagnosis from an authorized fix. A discussion, spec,
+ticket breakdown or design review can stay in chat. Create files, HTML or
+tracker entries when these are part of the requested deliverable.
 
 - **[bootstrap-shared-server](./bootstrap-shared-server/SKILL.md)** — Use when explicitly preparing, auditing, or repairing a per-user development environment on an SSH-accessible shared Linux cluster.
 - **[code-review](./code-review/SKILL.md)** — Use when reviewing a PR, branch, commit range, or uncommitted changes for actionable defects and requirement gaps.

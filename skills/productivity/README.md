@@ -1,6 +1,8 @@
 # Productivity
 
-Planning, writing, learning, and collaboration workflows.
+Use a paste-ready handoff when the next session may be on a different host.
+Include the last verified job identity and time so the recipient can check
+for existing work before resuming. Keep local paths meaningful to the recipient.
 
 - **[grill-me](./grill-me/SKILL.md)** — Use when the user explicitly asks for an interview to challenge a plan without creating project documents.
 - **[grilling](./grilling/SKILL.md)** — Use when the user wants their plan or assumptions challenged through an interview.

@@ -13,6 +13,10 @@ Original skills and adapted upstream skills share one installable catalog.
 Attribution and licenses remain with adapted material. Environment-specific
 paths, identities, and service settings are discovered or supplied at use time.
 
+Start with the [T3 Code workflow guide in Chinese](docs/workflow.zh-CN.md)
+for prompt examples and the [installation guide](docs/install.md) for
+host profiles, previews, local edits and recovery.
+
 ## Curation Principles
 
 - Keep narrow triggers and guidance grounded in recurring needs or observed
@@ -87,6 +91,7 @@ skills/
 adapters/        Tool-specific notes for Codex, Cursor, and Claude Code
 for-humans/      Human-readable guides and reusable document projects
 docs/            Install, authoring, and external-source documentation
+evals/           Synthetic prompts, scoring keys and offline packet preparation
 scripts/         Installer and maintenance scripts
 ```
 
@@ -102,7 +107,19 @@ or `$HOME/.cursor/skills/` when using `--cursor-scope user`, plus a matching
 
 ## Install
 
-Use the installer:
+Preview a profile in a clean checkout. For an existing copy, first check
+the [upgrade instructions](docs/install.md#first-update-from-an-earlier-installer).
+
+```bash
+bash scripts/install.sh --profile workstation --dry-run
+bash scripts/install.sh --profile macbook --tool codex --tool cursor --cursor-scope user --dry-run
+bash scripts/install.sh --profile compute --dry-run
+```
+
+Profiles manage 38, 36 and 9 skills respectively. They leave excluded skills
+and client settings alone. Inspect the actions, apply in an idle window
+without `--dry-run`, then use `--check`. Keep the rollback ID on that host.
+The full-catalog tool commands also remain available.
 
 ```bash
 bash scripts/install.sh --tool codex
@@ -112,8 +129,8 @@ bash scripts/install.sh --tool cursor --project /path/to/project
 bash scripts/install.sh --tool cursor --cursor-scope user
 ```
 
-All catalog skills are included by default. Use `--method symlink` while
-developing skills. The former `personal` category has been removed; old
+All catalog skills are included by default. Use `--method symlink` for a
+fresh development target. The former `personal` category has been removed. Old
 `--include-personal` commands still work and emit a deprecation notice.
 
 See [docs/install.md](./docs/install.md) for details.
@@ -131,6 +148,8 @@ companion materials separately from installed agent skills.
   sources and adapted skills.
 - [docs/authoring-guidelines.md](./docs/authoring-guidelines.md) records skill
   authoring guidance for this repository.
+- [Offline checks](evals/README.md) cover selection, response quality and
+  how to repeat a comparison on a new model.
 
 ## License
 

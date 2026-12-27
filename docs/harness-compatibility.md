@@ -1,64 +1,67 @@
-# Harness Compatibility
+# Harness compatibility
 
-Validated on 2026-09-16 after category and tool-skill cleanup. Canonical skills are installed as complete directories;
-references use paths relative to the skill, so the bucketed source layout can
-be flattened without losing resources.
+Install complete skill directories. References resolve relative to the skill
+in both the bucketed source layout and the flat installed layout. Use the
+[installation guide](install.md) for profiles, updates and recovery.
 
-## Supported installation
-
-| Harness | Installer location | Explicit-only metadata |
+| Client | Installer target | Explicit-only declaration |
 | --- | --- | --- |
-| Codex | `~/.agents/skills/`, project `.agents/skills/`, legacy `$CODEX_HOME/skills/` | `agents/openai.yaml`: `policy.allow_implicit_invocation: false` |
-| Claude Code | `~/.claude/skills/` | SKILL.md: `disable-model-invocation: true` |
-| Cursor | project `.cursor/skills/` or `~/.cursor/skills/` | SKILL.md: `disable-model-invocation: true` |
+| Codex | `~/.agents/skills/`, project `.agents/skills/` or legacy `$CODEX_HOME/skills/` | `agents/openai.yaml` with `policy.allow_implicit_invocation: false` |
+| Claude Code | `~/.claude/skills/` | `SKILL.md` with `disable-model-invocation: true` |
+| Cursor | project `.cursor/skills/` or `~/.cursor/skills/` | `SKILL.md` with `disable-model-invocation: true` |
 
-Copy is the default. Symlink mode keeps the canonical source live. Existing
-explicit-only skills carry both metadata forms. The optional Cursor bridge
-only locates skills and does not repeat their triggers. Installing skills does
-not apply this repository's AGENTS.md to other projects.
+The seven named commands carry both declarations. The optional Cursor bridge
+locates skills. The installer leaves global agent instructions and client
+preferences alone. Remote hosts require separate verification.
 
-Cursor can also discover compatibility directories used by other harnesses.
-Avoid independently editing copies of the same skill in several discovery
-locations. Remote/cloud environments need their own installation or supported
-sync; a successful local install does not provision them.
+## Offline checks
 
-## Reproducible package checks
+```bash
+bash scripts/lint-skills.sh
+bash scripts/test-install.sh
+```
 
-Run `bash scripts/test-install.sh`. It uses disposable temporary directories,
-without changing live harness installations, and checks:
+The quick check covers simple frontmatter, invocation parity, catalog and
+resources. The complete suite uses disposable homes and exercises 14 install
+scenarios, including the old paths, symlinks, copies, explicit pruning and
+relative resources. It checks profile selection, sibling dependencies,
+conflicts, recovery, interrupted updates and concurrent writers. Server
+bootstrap uses a fake executable. Ledger checks use synthetic projects.
+The [evaluation fixtures](../evals/README.md) need no model.
 
-- Frontmatter, invocation-policy parity, catalog entries, and resource links.
-- Copy/symlink packages across 14 scenarios, with the single default skill set.
-- Refresh of old personal source links, repeat symlink installs, and rejection
-  of links pointing at the repository root.
-- Bootstrap candidates: namespaces, quoting, Git identity, workspace/profile/host
-  boundaries, and shell syntax, using a fake executable without SSH connections.
-- Every installed file against canonical content, and installed relative links.
-- Deprecated-skill pruning, including karpathy-guidelines, research-paper-writing, and edit-article.
-- Writing skill sibling references and the shared editing contract; human
-  companion documents stay outside installed packages.
+## Check native Codex discovery
 
-`bash scripts/lint-skills.sh` is the faster source-only check. It validates this
-repository's simple frontmatter conventions, not arbitrary YAML documents.
+```bash
+python3 -B scripts/check-discovery.py --profile workstation --probe-duplicate
+python3 -B scripts/check-discovery.py --profile macbook
+python3 -B scripts/check-discovery.py --profile compute
+```
 
-## Native discovery checks performed
+Pass `--codex /path/to/codex` if needed. Each invocation uses a temporary
+home, an empty working directory and a local app-server session. It checks
+the selected names, paths, descriptions, errors and enabled flags via
+`initialize` and `skills/list` without starting a model turn. The optional
+duplicate probe then adds one legacy copy inside that same temporary home
+and reports the paths returned by the client.
 
-- Codex app-server `initialize` then `skills/list` against a temporary repository
-  install: all 38 skills returned, with no errors for these packages.
-- Claude Code streaming control `initialize` with an isolated CLAUDE_CONFIG_DIR:
-  all 38 skills appeared in the command catalog.
-- Neither check started a model turn. The Codex listing does not expose implicit
-  invocation policy; policy parity is checked statically, not inferred from
-  `enabled` in that response.
-- Cursor packages and documented discovery metadata passed. Cursor Agent CLI
-  was unavailable on this host; an interactive Cursor load was not exercised.
+On Linux and macOS with Codex CLI 0.180.0, the respective isolated profiles
+returned 38, 36 and 9 curated entries. A duplicate in the two user roots
+produced two rows. An enabled native entry can still be explicit-only.
+A separate T3 Code session check exposed personal names and paths with
+empty descriptions, and omitted explicit-only entries from the implicit
+menu. Machine preferences further reduced that menu. These are observations
+for the tested environments. Check each new client version.
 
-These checks establish installation and discovery compatibility to the extent
-listed. They do not establish comparative model quality or guarantee automatic
-skill selection for every prompt.
+## Check the actual session
 
-## Primary references
+In a fresh session, inspect the exposed names and description fields.
+Use one natural request, a nearby unrelated request and a named command.
+Record which skill file and which reference the agent actually read.
+Check the result against a specific constraint in the request. Distinguish
+a direct file path supplied by the user from automatic selection. Avoid
+drawing conclusions from the agent's self-report alone.
 
-- [Codex skills](https://learn.chatgpt.com/docs/build-skills)
-- [Claude Code skills](https://code.claude.com/docs/en/skills)
-- [Cursor skills](https://cursor.com/docs/skills)
+The earlier Claude Code check on 2026-09-16 listed 38 commands through an
+isolated streaming-control initialization. No current Claude Code model
+turn or interactive Cursor load is asserted here. For those clients the
+current suite checks installed files, metadata and resource links.

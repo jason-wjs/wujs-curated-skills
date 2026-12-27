@@ -29,6 +29,16 @@ A top-level category under `skills/` that describes the skill's purpose.
 An agent tool that can consume skills, currently Codex, Cursor, and Claude
 Code.
 
+**Install profile**
+A named selection from `manifest.json` for one host role. Each profile includes
+the sibling resources required by its selection. A profile only chooses what
+to manage. The client controls which installed skills a session can see.
+
+**Installation transaction**
+A set of changed packages in one invocation with a host-local backup and
+rollback ID. A receipt identifies previously installed content so the next
+upgrade can detect edits. A preview creates neither a receipt nor a backup.
+
 **Codex user skill**:
 A curated skill installed for all local Codex sessions under
 `$HOME/.agents/skills/<skill-name>/`.

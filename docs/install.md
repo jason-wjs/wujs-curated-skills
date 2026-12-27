@@ -1,121 +1,144 @@
-# Install
+# Install and recover curated skills
 
-Use `scripts/install.sh` to install curated skills for Codex, Claude Code, or
-Cursor.
+The shell entry point uses Python 3.9 or newer and the standard library on
+Linux and macOS. [manifest.json](../manifest.json) lists the complete packages,
+retired names and host selections. A profile is a set of packages to manage.
+It never removes excluded entries or changes a client's enablement settings.
 
-The installer reads [manifest.json](../manifest.json). All entries under `skills`
-are installed by default.
+## Choose the target
 
-Canonical sources live under `skills/<bucket>/<skill>/`; installation maps each
-complete directory to the target paths below. `adapters/` contains tool-specific
-bridges, not duplicate skill bodies. Codex-specific `agents/openai.yaml` stays
-inside its skill directory. See [harness compatibility](harness-compatibility.md)
-for metadata behavior and validation scope.
+| Profile | Selection | Typical use |
+| --- | --- | --- |
+| `workstation` | All 38 | Development, coordination and writing |
+| `macbook` | 36, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
+| `compute` | 9 named entries | Diagnosis, design, review, tests, cleanup, handoff, queue, transfers and explicit server preparation |
 
-## Quick Start
-
-```bash
-# Codex
-bash scripts/install.sh --tool codex
-
-# Codex, repository-scoped
-bash scripts/install.sh --tool codex --scope repo --project /path/to/project
-
-# Claude Code
-bash scripts/install.sh --tool claude
-
-# Cursor, current project (default)
-bash scripts/install.sh --tool cursor
-
-# Cursor, user-global skills + bridge under ~/.cursor/
-bash scripts/install.sh --tool cursor --cursor-scope user
-
-# All supported targets
-bash scripts/install.sh --tool all
-```
-
-Default install mode is `copy`.
-
-## Options
+Profiles default to Codex user scope. Without a profile, specify at least one
+tool and the full catalog is selected. Repeat `--tool` to group targets in one
+transaction. `all` includes Claude Code, and Cursor defaults to **project**
+scope. Use the explicit user option when updating a personal Cursor installation.
 
 ```bash
-bash scripts/install.sh --tool <codex|claude|cursor|all> [options]
+bash scripts/install.sh --profile compute --dry-run
+bash scripts/install.sh --profile workstation --tool codex --tool cursor --cursor-scope user --dry-run
+bash scripts/install.sh --profile macbook --tool codex --tool cursor --cursor-scope user --dry-run
 ```
 
-- `--method copy|symlink` — install by copying files or creating symlinks.
-- `--scope user|repo|legacy` — Codex install scope. Defaults to `user`.
-- `--cursor-scope project|user` — Cursor install target: `<project>/.cursor/`
-  (default) or `$HOME/.cursor/`. Ignored by Codex and Claude.
-- `--project <path>` — project path for Codex repo scope and for Cursor when
-  `--cursor-scope project` (skills and bridge under that project's `.cursor/`).
-  Defaults to the current directory.
-- `--prune` — after installing, remove skill directories whose basenames are
-  listed in `manifest.json` → `deprecated_skill_names` (and are not still
-  active under `skills`). Safe for renamed upstream leftovers such
-  as `writing-great-skills` or `diagnose`.
+| Target | Destination |
+| --- | --- |
+| `--tool codex` | `~/.agents/skills/` |
+| `--tool codex --scope repo --project DIR` | `DIR/.agents/skills/` |
+| `--tool codex --scope legacy` | `${CODEX_HOME:-$HOME/.codex}/skills/` |
+| `--tool claude` | `~/.claude/skills/` |
+| `--tool cursor --project DIR` | `DIR/.cursor/skills/` and `DIR/.cursor/rules/` |
+| `--tool cursor --cursor-scope user` | `~/.cursor/skills/` and `~/.cursor/rules/` |
 
-## Install Paths
+A project path defaults to the working directory. Cursor gets the optional
+`wujs-curated-skills.mdc` bridge. The default copy method installs complete
+packages and checks referenced siblings. Human writing guides stay in the
+checkout. Avoid parallel Codex user and legacy copies. Two locations can
+produce two catalog rows for one name. For Codex targets the installer warns
+on selected names in the other user roots (`.agents` and the legacy home).
+It leaves those paths alone. A warning does not change the exit status.
+It cannot see every plugin or project providing a skill.
 
-| Tool | Installed Path |
-|------|----------------|
-| Codex user scope | `$HOME/.agents/skills/<skill-name>` |
-| Codex repo scope | `<project>/.agents/skills/<skill-name>` |
-| Codex legacy scope | `${CODEX_HOME:-$HOME/.codex}/skills/<skill-name>` |
-| Claude Code | `~/.claude/skills/<skill-name>` |
-| Cursor Agent Skills (project) | `<project>/.cursor/skills/<skill-name>/` |
-| Cursor bridge rule (project) | `<project>/.cursor/rules/wujs-curated-skills.mdc` |
-| Cursor Agent Skills (user) | `$HOME/.cursor/skills/<skill-name>/` |
-| Cursor bridge rule (user) | `$HOME/.cursor/rules/wujs-curated-skills.mdc` |
+## Preview, apply and verify
 
-Codex and Claude Code receive one directory per installed skill. Codex user and
-repo scopes follow OpenAI's current Agent Skills discovery layout. Cursor uses
-`--cursor-scope project` (default) or `--cursor-scope user` for a machine-wide
-`~/.cursor/skills/` layout, with the bridge rule installed alongside under the
-same scope's `.cursor/rules/`.
-
-Use Codex legacy scope only for older local setups that still read
-`~/.codex/skills`.
-
-## Former Personal Category
-
-`bootstrap-shared-server` now lives in engineering and `obsidian-vault` in tools.
-Both are included by default; installed directory names stay the same. Rerun
-an install command for each scope you use to refresh old copies or links.
-The installer retargets links to the former source paths in this checkout;
-it does not modify remote server deployments or vault contents.
-
-`--include-personal` is accepted as a deprecated no-op for existing scripts.
-There is no separate personal install set.
-
-## Writing Skills Migration
-
-The default install includes all 17 writing entrypoints. They use relative
-sibling references, including the shared editing contract in `general-writing`;
-install the collection together instead of manually copying a single folder.
-The human guides under `for-humans/writing/` stay in the checkout and are not
-installed into harness skill directories.
-
-`paper-writing` replaces the former personal `research-paper-writing` entry;
-`general-writing` replaces `edit-article` for general article editing.
-Use `--prune` with the usual install command to remove these deprecated names in
-that target scope. Without `--prune`, existing deprecated installations remain.
-Repeat for any other scopes you use. The source academic-writing-skills checkout
-is not deleted or modified by this migration or the installer.
-
-## Test Installer
-
-Run the installer smoke tests without touching real user tool directories:
+Run from a trusted, clean checkout or an exported release. For a clean
+initial install or a previously managed copy, keep the same arguments
+throughout. Omit `--dry-run` only in an idle window. A lock serializes
+installers using the same home, but a running agent can read files between
+package replacements. No service restart or configuration change is required
+by the installer. Test discovery in a fresh session.
 
 ```bash
-bash scripts/test-install.sh
+bash scripts/install.sh --profile compute --dry-run
+bash scripts/install.sh --profile compute
+bash scripts/install.sh --profile compute --check
 ```
 
-## Copy Vs Symlink
+- `--dry-run` previews additions, updates and explicit removals without writes.
+- `--check` exits 0 for matching selected content, 1 for pending actions, or
+  2 for a conflict or invalid input. Excluded and third-party packages stay
+  outside this comparison. Local permission differences alone do not require
+  a content update. The preflight and rollback checks include modes.
+- Applications with changes print a local rollback ID. The private
+  `~/.local/state/wujs-curated-skills/` holds the installed content hashes
+  and a separate directory per transaction. Keep the matching release and
+  backup while they might be needed. Nothing is pushed or scheduled.
 
-- `copy` is best for stable day-to-day use.
-- `symlink` is best while editing this repository because changes are reflected
-  immediately in the target tool.
+### First update from an earlier installer
 
-The installer permits links to the exact skill source and the two former
-personal source paths, but rejects links to other locations in this repository
-to avoid replacing a source directory through a misplaced link.
+An existing copy that differs from the candidate needs a matching previous
+receipt or the **trusted previous source tree**. The baseline must describe
+the version installed on this host. A clean export of that commit suffices.
+The installer compares the complete package to that baseline, including
+extra files and empty directories. An unrecognized package or bridge stops
+the whole plan. Inspect and preserve local changes before retrying. Never
+use a copy of an unknown destination as its own baseline.
+
+```bash
+previous="$(mktemp -d)"
+git archive 4f1b4eab993b164b7a768ccf4e15bc34ba774dcb -- manifest.json skills adapters | tar -x -C "$previous"
+bash scripts/install.sh --profile macbook --baseline "$previous" --dry-run
+bash scripts/install.sh --profile macbook --baseline "$previous"
+bash scripts/install.sh --profile macbook --check
+```
+
+The example covers a host running that particular revision and targets Codex.
+Use both user targets when both clients need updates. The following Bash example groups both targets.
+
+```bash
+targets=(--profile macbook --tool codex --tool cursor --cursor-scope user)
+bash scripts/install.sh "${targets[@]}" --baseline "$previous" --dry-run
+bash scripts/install.sh "${targets[@]}" --baseline "$previous"
+bash scripts/install.sh "${targets[@]}" --check
+```
+
+### Rollback
+
+Set `ROLLBACK_ID` to the ID printed for that host. Use the same project
+directory for project installs, or pass `--project DIR`. For a legacy
+installation retain the original `CODEX_HOME`.
+
+```bash
+bash scripts/install.sh --rollback "$ROLLBACK_ID" --dry-run
+bash scripts/install.sh --rollback "$ROLLBACK_ID"
+bash scripts/install.sh --rollback "$ROLLBACK_ID" --check
+```
+
+Rollback verifies the transaction record, saved originals and current
+selected packages first. It restores matching changes and removes only
+fresh installs from that transaction. Existing unrelated content remains.
+It refuses drift, including mode changes after deployment. A successful
+reversal with changes also records a backup. Repeating the original rollback
+is a no-op once the original content has been restored.
+
+Staging precedes replacement. The installer attempts to undo a partial
+failure and leaves concurrent edits in place when detected. There is no
+single atomic switch across packages. After an interruption, inspect the
+printed transaction and preview recovery. If it reports a conflict, keep
+the backup and the changed copy separate for reconciliation. A verified
+backup protects regular files and permission bits. It does not reproduce
+running processes, file ownership, open handles, or external settings.
+
+## Compatibility
+
+- `--method symlink` is for a stable development checkout. Source edits then
+  affect future reads immediately. A backup of a link restores its target
+  string, not the old revision of that target. Copy mode is preferable for
+  managed personal deployments.
+- A link to the exact local source may be refreshed. Links from the former
+  `skills/personal/` locations for `bootstrap-shared-server` and
+  `obsidian-vault` are recognized. Foreign links, linked parent directories
+  and nested links in copied packages are refused.
+- `--include-personal` remains a deprecated no-op. `--prune` explicitly backs
+  up and removes retired skill directories named in the manifest, even
+  with a profile. Omit it for normal upgrades. A profile exclusion alone
+  never requests removal.
+
+Run `bash scripts/test-install.sh` for disposable offline checks. When the
+local Codex CLI is available, run
+`python3 -B scripts/check-discovery.py --profile compute --probe-duplicate`.
+See [harness compatibility](harness-compatibility.md) for the limits of this
+check and [the workflow guide](workflow.zh-CN.md) for practical examples.
