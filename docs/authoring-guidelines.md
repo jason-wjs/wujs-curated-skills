@@ -50,8 +50,9 @@ These principles follow
 
 ## Codex Compatibility
 
-- Codex loads each skill's `name`, `description`, and file path first, then
-  reads the full `SKILL.md` only after selecting the skill.
+- Inspect what the current client actually supplies. A native catalog can
+  return descriptions even when the session exposes only names and paths.
+  Verify access to the body and relevant references in a fresh session.
 - Users can explicitly invoke a skill with `$skill-name`; Codex can also invoke
   a skill implicitly when the prompt matches `description`.
 - Add `agents/openai.yaml` only when a skill needs Codex-specific UI metadata,
@@ -60,8 +61,10 @@ These principles follow
   when explicitly requested.
 - Prefer instruction-only skills. Add scripts only for deterministic operations,
   external tooling, repeated generated code, or explicit error handling.
-- For every new or materially changed skill, test at least three prompts that
-  should trigger it and two prompts that should not.
+- For every new or materially changed skill, test at least three matching
+  prompts and two near misses. Keep these in the [offline checks](../evals/README.md).
+  Include a stripped-name test for an explicit command. Separate selection,
+  body quality and actual client behavior in the results.
 
 ## Categorization
 

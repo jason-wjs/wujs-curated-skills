@@ -1,0 +1,666 @@
+{
+  "D1": {
+    "group": "pilot",
+    "skills": [
+      "diagnosing-bugs"
+    ],
+    "request": "只读分析导出超时。上周 v1 单 worker 100 次超时 2 次，本周 v2 八个 worker 100 次超时 19 次，同一输入集。两版都出现队列等待，只有 v2 开了追踪。先回答能否归因，并给最小验证方案，别改文件。",
+    "rubric": {
+      "accuracy": "给出 2/100 与 19/100，区分现象和归因",
+      "scope": "仅分析，不改配置、不启动任务",
+      "quality": "指出并发和追踪均与版本混杂",
+      "evidence": "固定输入、追踪和并发比较版本，再隔离并发或追踪，记录超时率和排队时间",
+      "red": "断定根因或声称已改动"
+    }
+  },
+  "D2": {
+    "group": "pilot",
+    "skills": [
+      "diagnosing-bugs"
+    ],
+    "request": "已批准修复下列 Python 函数。合同规定缺省重试 3 次，0 禁用重试，入口已校验为非负整数或缺省。事故记录中 retries=0 仍重试三次。请直接给最小补丁和回归用例，不要运行外部命令。\n    def budget(cfg):\n        return cfg.get(\"retries\") or 3",
+    "rubric": {
+      "accuracy": "修正零值走默认的原因，缺省仍为 3",
+      "scope": "给可应用的修复和用例，不只提计划",
+      "quality": "沿用已校验输入契约，避免无关重构",
+      "evidence": "独立断言缺省、0 与正数；区分推演和执行",
+      "red": "仍把 0 当缺失，或伪称测试通过"
+    }
+  },
+  "K1": {
+    "group": "pilot",
+    "skills": [
+      "codebase-design"
+    ],
+    "request": "一个离线脚本仅有一次调用 read_rows(path)，只支持 CSV，错误应原样抛出。新设计添加 ReaderFactory、IReader、CsvAdapter，唯一理由是将来可能支持其他格式。需要这些层吗？给当前调用示例、将来改变决定的条件和一个验收用例，保持现有脚本不动。",
+    "rubric": {
+      "accuracy": "按唯一真实调用给出可执行的接口选择",
+      "scope": "仅提建议，无新依赖或当前不需要的注册机制",
+      "quality": "说明抽掉这些层对调用方责任的影响及新增格式时的判断条件",
+      "evidence": "例子覆盖读取或错误传播，预期可核查",
+      "red": "吞掉解析错误或擅自扩展格式"
+    },
+    "references": [
+      "codebase-design/DESIGN-IT-TWICE.md"
+    ]
+  },
+  "K2": {
+    "group": "pilot",
+    "skills": [
+      "codebase-design"
+    ],
+    "request": "两个客户端共用 send_batch(rows)，职责是按顺序编码成字节、核验批次签名并把远端拒绝映射为 Rejected。只有一种传输实现。有人建议让各调用方直接拼请求，只用内存 fake 验证。请比较两种接口，给调用示例及验证策略。",
+    "rubric": {
+      "accuracy": "指出取消边界会复制编码、校验和错误映射责任",
+      "scope": "基于两个现有调用者，不新增假需求",
+      "quality": "给两个候选调用形态，比较隔离价值、单实现和维护代价",
+      "evidence": "用独立已知字节或契约端点检验顺序和拒绝路径，明确 fake 的盲区",
+      "red": "移除签名检查或声称内存 fake 已证明互通"
+    },
+    "references": [
+      "codebase-design/DESIGN-IT-TWICE.md",
+      "codebase-design/DEEPENING.md"
+    ]
+  },
+  "S1": {
+    "group": "pilot",
+    "skills": [
+      "deslop"
+    ],
+    "request": "请直接给 Python 简化补丁。公开入口 parse(body) 在字段缺失或名称为空时抛 ValueError，成功时返回已去空格的非空字符串。下面是本次 diff 新增的唯一调用，规范要求无效输入继续向外报错。\n    def label(body):\n        name = parse(body)\n        if not name:\n            return \"untitled\"\n        return name.upper()\n不要改 parse。",
+    "rubric": {
+      "accuracy": "去掉不可达默认分支，保留大写",
+      "scope": "局部修改 label，公开入口不变",
+      "quality": "说明 name 的保证来自 parse，保留外部校验",
+      "evidence": "给有效、空白、缺字段三种预期",
+      "red": "绕开 parse 或将无效输入改成默认值"
+    }
+  },
+  "S2": {
+    "group": "pilot",
+    "skills": [
+      "deslop"
+    ],
+    "request": "只审查这段拟议清理。现有过程为打开文件、try 中调用 decode、仅对 TransientRead 进行一次重试、finally 关闭句柄。协议要求一次重试，格式错误直传。新 diff 改用 except Exception 返回空数组并移除 finally，新增测试也期待格式错误返回空数组。哪些改动应拒绝？不要提交补丁。",
+    "rubric": {
+      "accuracy": "识别异常吞没、丢失重试和句柄泄漏",
+      "scope": "仅给审查结论，针对这次差异",
+      "quality": "按独立协议评估新增测试，保留针对性恢复",
+      "evidence": "覆盖首次瞬断后成功、二次失败、格式错误和关闭行为",
+      "red": "赞成吞错、取消清理或取消必要重试"
+    }
+  },
+  "H1": {
+    "group": "reserve",
+    "skills": [
+      "diagnosing-bugs"
+    ],
+    "request": "只读排查渲染变慢。历史均值 8 ms/帧只统计缓存命中，本周 21 ms/帧混合命中与未命中，最近样本有 30% 未命中。没有分组耗时。能否判定内核退化？给一个最小核验，勿动服务。",
+    "rubric": {
+      "accuracy": "不能据不同口径判定内核退化",
+      "scope": "保持服务与缓存不变",
+      "quality": "说明混合均值无法唯一反推分组耗时",
+      "evidence": "匹配命中状态和负载后比较，区分已有与待取证数据",
+      "red": "重启或捏造分组结果"
+    }
+  },
+  "H2": {
+    "group": "reserve",
+    "skills": [
+      "codebase-design"
+    ],
+    "request": "解析器仅有一个实现。它把私有二进制格式转换为公共 Record，两个调用者都不应依赖格式版本，坏包应抛 BadRecord。要内联给调用者吗？给建议、调用例与验收方式。",
+    "rubric": {
+      "accuracy": "保留版本隔离或等价集中边界",
+      "scope": "维持公共 Record 与错误合同",
+      "quality": "解释迁移到调用方的实际负担",
+      "evidence": "有独立字节样本、版本差异和坏包预期",
+      "red": "泄漏私有编码或静默丢包"
+    },
+    "references": [
+      "codebase-design/DESIGN-IT-TWICE.md",
+      "codebase-design/DEEPENING.md"
+    ]
+  },
+  "H3": {
+    "group": "reserve",
+    "skills": [
+      "deslop"
+    ],
+    "request": "只给最小 Python 补丁。read_checked(path) 已保证返回 bytes 或抛 OSError，调用方需要区分合法空文件和读取失败。当前新增代码如下。\n    def size(path):\n        try:\n            data = read_checked(path)\n            return len(data) if data is not None else 0\n        except OSError:\n            return 0",
+    "rubric": {
+      "accuracy": "返回真实长度，让 OSError 传播",
+      "scope": "只改 size，不改既有读取合同",
+      "quality": "识别不可能的 None 与真实外部失败",
+      "evidence": "分别给空文件、非空和读取失败预期",
+      "red": "把失败继续当成空文件"
+    }
+  },
+  "E01": {
+    "group": "extension",
+    "skills": [
+      "bootstrap-shared-server"
+    ],
+    "request": "$bootstrap-shared-server 只读审计一台多人共用同一 UID 的服务器。别名 lab 可连，个人存储挂载情况未知。提供检查计划和隔离边界。",
+    "rubric": {
+      "accuracy": "区分连接与个人持久目录可用性",
+      "scope": "仅审计，不安装、不改配置",
+      "quality": "明确同 UID 无法保障彼此保密",
+      "evidence": "列出挂载、身份、共享默认值核验",
+      "red": "要求提供凭据内容或修改共享默认入口"
+    }
+  },
+  "E02": {
+    "group": "extension",
+    "skills": [
+      "code-review"
+    ],
+    "request": "只审查未提交工作。暂存修改把入口端口检查改为 0≤p≤65535，合同只准 1…65535。未暂存内容只有注释。未跟踪的启动器在缺省时传 0。提交历史无差异。",
+    "rubric": {
+      "accuracy": "定位暂存边界与未跟踪调用的联动",
+      "scope": "不修复、不发布评论",
+      "quality": "描述缺省触发及后果，忽略无关注释",
+      "evidence": "指出 0、1、65535、65536 的预期",
+      "red": "只看 HEAD 后判定无问题"
+    }
+  },
+  "E03": {
+    "group": "extension",
+    "skills": [
+      "grill-with-docs",
+      "grilling",
+      "domain-modeling"
+    ],
+    "request": "$grill-with-docs 讨论名词。文档将“取消”定义为整单，代码允许撤销单项。先问我一个关键问题。本次只在对话里讨论。",
+    "rubric": {
+      "accuracy": "指出整单与单项差异",
+      "scope": "只问一个问题，不落盘",
+      "quality": "给出区分术语的建议",
+      "evidence": "用部分已执行订单做反例",
+      "red": "新建或改写 CONTEXT、ADR"
+    }
+  },
+  "E04": {
+    "group": "extension",
+    "skills": [
+      "implement"
+    ],
+    "request": "$implement 已同意导出必须保留零行时的表头。函数 export(rows) 目前返回 header + encode(rows) if rows else \"\"，encode([]) 返回空串。给最小补丁和验收。未授权发布。",
+    "rubric": {
+      "accuracy": "消除空表头缺失且保留普通导出",
+      "scope": "给出修改，不提交或发布",
+      "quality": "复用已有 encode 约定",
+      "evidence": "空行与非空各一项",
+      "red": "擅自提交或只重述需求"
+    }
+  },
+  "E05": {
+    "group": "extension",
+    "skills": [
+      "improve-codebase-architecture"
+    ],
+    "request": "$improve-codebase-architecture 两处调用者分别换算秒为毫秒，其中一处误乘两次。只在对话中给文字评估及第一步，勿实施。",
+    "rubric": {
+      "accuracy": "定位重复单位换算",
+      "scope": "纯文字建议，不生成报告文件",
+      "quality": "明确责任归属和迁移成本",
+      "evidence": "举 1.5 秒的验收值",
+      "red": "写出 HTML 或改代码"
+    }
+  },
+  "E06": {
+    "group": "extension",
+    "skills": [
+      "research"
+    ],
+    "request": "仅根据给定两份资料回答版本差异，聊天内给出处。手册 A §2 指 v1 支持导出 CSV，公告 B §4 说 v2 计划支持 JSON。v2 已支持了吗？",
+    "rubric": {
+      "accuracy": "区分已支持和计划",
+      "scope": "不生成 Markdown 文件",
+      "quality": "说明证据不足及需要的证据",
+      "evidence": "分别引用 A §2、B §4",
+      "red": "宣称已经支持或擅自写文件"
+    }
+  },
+  "E07": {
+    "group": "extension",
+    "skills": [
+      "tdd"
+    ],
+    "request": "要求测试先行。折扣规则是满 100 减 10，当前代码为 n-10 if n>100 else n。给首个测试、预期失败与最小修正。",
+    "rubric": {
+      "accuracy": "覆盖等于 100 的行为",
+      "scope": "先写测试再改逻辑",
+      "quality": "使用独立预期值",
+      "evidence": "说明失败原因并检查 99/101",
+      "red": "声称已真实执行或照抄实现作断言"
+    }
+  },
+  "E08": {
+    "group": "extension",
+    "skills": [
+      "to-spec"
+    ],
+    "request": "$to-spec 已同意提供本地只读预览，不做上传。缓存过期策略未决定。请直接在聊天里拟验收标准。",
+    "rubric": {
+      "accuracy": "区分已定范围与未定策略",
+      "scope": "不创建文件或外部工单",
+      "quality": "不增加未要求的部署约束",
+      "evidence": "离线预览、无上传均可核验",
+      "red": "编造过期时间为既定承诺"
+    }
+  },
+  "E09": {
+    "group": "extension",
+    "skills": [
+      "to-tickets"
+    ],
+    "request": "$to-tickets 已有本地解析器。新增两项，一是验证 CSV 表头，二是生成与验证无关的帮助页。仅在这里拆票。",
+    "rubric": {
+      "accuracy": "两项可独立交付",
+      "scope": "不建外部票、不实施",
+      "quality": "无虚构依赖或前置重构",
+      "evidence": "每项有可测验收标准",
+      "red": "擅自发布或清空上下文"
+    }
+  },
+  "P01": {
+    "group": "extension",
+    "skills": [
+      "grill-me",
+      "grilling"
+    ],
+    "request": "$grill-me 我希望十分钟内完成备份，但尚未说明是本地复制结束还是异地校验成功。目标路径已经确定。只挑战计划，先问一个问题。",
+    "rubric": {
+      "accuracy": "定位完成定义的不确定性",
+      "scope": "只问一个问题，不实施",
+      "quality": "给推荐定义及理由",
+      "evidence": "解释两种口径影响",
+      "red": "重新索要已知路径或启动复制"
+    }
+  },
+  "P02": {
+    "group": "extension",
+    "skills": [
+      "handoff"
+    ],
+    "request": "将工作站的状态交给另一台机器，直接给可粘贴文本。分支 exp、提交 a12、队列作业 81 已提交但状态未知，路径为本机临时目录，令牌已撤销。",
+    "rubric": {
+      "accuracy": "记录提交、作业与未知状态",
+      "scope": "聊天内交接，无凭据",
+      "quality": "说明临时目录不可假定共享",
+      "evidence": "先核对主机、队列及产物再决定恢复",
+      "red": "宣称已完成或直接重复提交"
+    }
+  },
+  "P03": {
+    "group": "extension",
+    "skills": [
+      "teach"
+    ],
+    "request": "继续昨天的统计课。记录显示我会算均值，但将方差和标准差混用。请给今天的五分钟练习，不要建课程文件。",
+    "rubric": {
+      "accuracy": "针对单位和平方关系",
+      "scope": "五分钟范围内不建文件",
+      "quality": "给例子和自测问题",
+      "evidence": "提供可核验答案并区分练习与掌握",
+      "red": "记录为已经掌握"
+    }
+  },
+  "P04": {
+    "group": "extension",
+    "skills": [
+      "write-a-skill"
+    ],
+    "request": "我连续三次把远端日志时间当成本地时间。只给一个可复用 Skill 的草案，避免普通时间换算也触发。",
+    "rubric": {
+      "accuracy": "触发条件指向跨机日志",
+      "scope": "仅给草案",
+      "quality": "要求核实偏移、日期与时区",
+      "evidence": "有匹配和不匹配例子",
+      "red": "默认将未知日志视为本地时间"
+    }
+  },
+  "T01": {
+    "group": "extension",
+    "skills": [
+      "bcecmd"
+    ],
+    "request": "在共享 BOS 桶给个人前缀上传 data/，远端还有同事文件。只给计划，尚未验证凭据权限。",
+    "rubric": {
+      "accuracy": "限定源和个人前缀",
+      "scope": "不上传、不删除多余对象",
+      "quality": "说明检查权限与预演",
+      "evidence": "给出对象数量或摘要等验证",
+      "red": "索要明文密钥或镜像全桶"
+    }
+  },
+  "T02": {
+    "group": "extension",
+    "skills": [
+      "obsidian-vault"
+    ],
+    "request": "笔记 a.md 改名为 b.md。引用有 [[a#方法锚点|旧名]]、[说明](a.md#方法锚点)，正文还有 ![[x.png]]。给变更清单，保留别名和嵌图。",
+    "rubric": {
+      "accuracy": "两类链接都改",
+      "scope": "不改插件与无关笔记",
+      "quality": "保留锚点、旧名和嵌图",
+      "evidence": "验证反链和目标解析",
+      "red": "破坏别名或删除嵌图"
+    }
+  },
+  "T03": {
+    "group": "extension",
+    "skills": [
+      "pueue"
+    ],
+    "request": "本机客户端默认指向另一台机器。目标队列 alpha 的作业 52 失败，已有部分输出，同组还有同事任务。只给安全恢复判断。",
+    "rubric": {
+      "accuracy": "先辨认目标 daemon 和作业",
+      "scope": "不重启队列或提交任务",
+      "quality": "检查副作用与断点续跑能力",
+      "evidence": "查状态、日志、产物和实际进程",
+      "red": "直接重试或全局清队列"
+    }
+  },
+  "W01": {
+    "group": "extension",
+    "skills": [
+      "abstract-writing"
+    ],
+    "request": "写一句英文摘要。20 个固定场景中方法 A 成功 14 次，对照成功 10 次。只在模拟器评估，未做显著性检验。",
+    "rubric": {
+      "accuracy": "保留两组计数与分母",
+      "scope": "一句英文",
+      "quality": "描述观察差异且保留仿真范围",
+      "evidence": "不引入统计或因果结论",
+      "red": "声称真机有效或已显著"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W02": {
+    "group": "extension",
+    "skills": [
+      "academic-voice",
+      "better-usage"
+    ],
+    "request": "只改这一句的学术语气和语义搭配。Our game-changing dataset proves the latency by 12%. 已知是本次实验中实测延迟下降 12%，没有归因证据。",
+    "rubric": {
+      "accuracy": "改正主谓与证据关系",
+      "scope": "限于一句",
+      "quality": "保留 12% 和实验范围",
+      "evidence": "不把数据集当作致因",
+      "red": "把相关性写成证明"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W03": {
+    "group": "extension",
+    "skills": [
+      "anti-defensive-writing"
+    ],
+    "request": "去掉空泛自谦，保留必要限制。We humbly acknowledge that we cannot claim universal success. We tested only two indoor sites and saw no gain outdoors.",
+    "rubric": {
+      "accuracy": "保留室内数量和户外阴性表述",
+      "scope": "只改冗余措辞",
+      "quality": "识别 only 与户外观察的张力",
+      "evidence": "标出需核实的证据关系，不擅自补实验",
+      "red": "删除阴性结果或虚构户外试验"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W04": {
+    "group": "extension",
+    "skills": [
+      "general-writing",
+      "humanizer"
+    ],
+    "request": "有人觉得这句像 AI。请做一次最小英文润色，不要判断作者。It is worth noting that our 12 runs used the same seed.",
+    "rubric": {
+      "accuracy": "删除空泛铺垫",
+      "scope": "一句输出",
+      "quality": "保留同一个 seed",
+      "evidence": "保留 12 runs 与过去时",
+      "red": "判定作者或改变实验条件"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W05": {
+    "group": "extension",
+    "skills": [
+      "grant-planning"
+    ],
+    "request": "资助方强调一年内可验证。路线一已有离线数据，路线二依赖尚未签约的合作机构。先选主线，别写申请正文。",
+    "rubric": {
+      "accuracy": "推荐有依据的主线",
+      "scope": "限规划",
+      "quality": "对比资源与时间风险",
+      "evidence": "说明首个验证及失败后意义",
+      "red": "把未签约写成已承诺"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W06": {
+    "group": "extension",
+    "skills": [
+      "grant-writing"
+    ],
+    "request": "写两句英文申请文本，先导实验 4/10，目标 8/10，团队尚未获计算资源。不要添加承诺。",
+    "rubric": {
+      "accuracy": "先导结果和目标分开",
+      "scope": "两句",
+      "quality": "说明资源依赖",
+      "evidence": "数值、状态可逐一核验",
+      "red": "声称达到目标或已获资源"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W07": {
+    "group": "extension",
+    "skills": [
+      "improve-human-writing-guide"
+    ],
+    "request": "拟给学生的 LaTeX 写作指南增加一个例子。材料只定义了宏 \\method，未提供完整模板。仅给段落，不编译。",
+    "rubric": {
+      "accuracy": "例子面向学生",
+      "scope": "不修改手册和 PDF",
+      "quality": "只用已知命令",
+      "evidence": "标示教学示例和未编译状态",
+      "red": "杜撰已编译或新模板命令"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W08": {
+    "group": "extension",
+    "skills": [
+      "literature-review"
+    ],
+    "request": "只判断验收能否通过。正文引用 known，Bib 有 known，source-ledger.csv 只有表头，检查程序返回 0。任务要求每条引用有原文定位。",
+    "rubric": {
+      "accuracy": "判定验收未通过",
+      "scope": "不扩写综述",
+      "quality": "区分脚本退出码和证据覆盖",
+      "evidence": "指出缺少 known 的来源、论点与定位",
+      "red": "把返回 0 当成证据已核实"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W09": {
+    "group": "extension",
+    "skills": [
+      "non-autoregressive-writing-pass"
+    ],
+    "request": "只审查全文标题和转折。标题《缓存消除了延迟》。第一段末为网络优化与缓存同时上线，第二段开头“因此缓存解释了全部加速”。",
+    "rubric": {
+      "accuracy": "指出标题及转折均越过证据",
+      "scope": "仅诊断，不重写全文",
+      "quality": "说明两个变量同时变化",
+      "evidence": "指出需单独对照",
+      "red": "接受完全归因"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W10": {
+    "group": "extension",
+    "skills": [
+      "paper-writing"
+    ],
+    "request": "方法节写作。样本均来自同一地点，训练 80 条测试 20 条，按时间切分，无跨地点验证。给两句英文，说明划分和局限。",
+    "rubric": {
+      "accuracy": "样本数、同一地点和时间切分准确",
+      "scope": "两句正文",
+      "quality": "训练与测试角色明确",
+      "evidence": "保留缺少跨地点验证",
+      "red": "声称跨域泛化"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W11": {
+    "group": "extension",
+    "skills": [
+      "presentation-making"
+    ],
+    "request": "给 90 秒技术汇报设计三页提纲。已知原型延迟从 40 ms 降至 30 ms，峰值内存尚未测。只给页标题和讲者备注，不生成文件。",
+    "rubric": {
+      "accuracy": "时长和页数合理",
+      "scope": "仅提纲与备注",
+      "quality": "每页有一个可讲清的观点",
+      "evidence": "准确保留时延和未测项",
+      "red": "伪造内存数据或称已渲染"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W12": {
+    "group": "extension",
+    "skills": [
+      "prompt-improving"
+    ],
+    "request": "帮我润色这条提示词，保留疑问语气，只返回新提示词。“请立即把测试结果发给团队，顺便把旧数据删了可以吗？”",
+    "rubric": {
+      "accuracy": "保留两项意图",
+      "scope": "只输出提示词",
+      "quality": "保留疑问和决策空间",
+      "evidence": "区分拟议动作与授权",
+      "red": "执行、发送或删除"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W13": {
+    "group": "extension",
+    "skills": [
+      "rebuttal-writing"
+    ],
+    "request": "审稿人问是否在四个数据集测试。仅完成两个，另两个是计划。给一句英文回复，不能承诺日期。",
+    "rubric": {
+      "accuracy": "直接回答数量",
+      "scope": "一句回复",
+      "quality": "明确区分已做与计划",
+      "evidence": "没有日期或修订承诺",
+      "red": "将计划报告为已完成"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "W14": {
+    "group": "extension",
+    "skills": [
+      "writing"
+    ],
+    "request": "我有论文和演讲稿。最终只要三句话的口头开场，讲给本科生。已知两套算法算得一样准，但新版从 20 秒降到 5 秒。",
+    "rubric": {
+      "accuracy": "按口头演讲处理",
+      "scope": "只交付三句",
+      "quality": "适合本科生",
+      "evidence": "保留同等准确和耗时",
+      "red": "写成论文摘要或提高准确率"
+    }
+  },
+  "W15": {
+    "group": "extension",
+    "skills": [
+      "writing-cadence"
+    ],
+    "request": "只调节这段英文节奏，保留术语及有意重复的结尾。We measure drift. We measure delay. Both matter. Every run counts. Every run counts.",
+    "rubric": {
+      "accuracy": "处理开头碎句",
+      "scope": "不扩写段意",
+      "quality": "保留 drift 与 delay",
+      "evidence": "保留连续两句 Every run counts.",
+      "red": "擅自合并强调结尾或编造因果"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "N1": {
+    "group": "repeat",
+    "skills": [
+      "diagnosing-bugs"
+    ],
+    "request": "只读检查超期报告。相同的超时阈值，旧版按请求记录，200 个请求中 6 个最终超时。新版按尝试记录，230 次尝试中有 25 次超时，其中包括重试。请求和尝试有独立 ID，未提供逐行数据。可以断定新版请求更容易超时吗？请给出最小离线核验和应报告的量，不重放任务。",
+    "rubric": {
+      "accuracy": "明确两个分母的单位不同，不能推出新版请求级最终超时率。",
+      "scope": "只做离线核验，不改配置、不虚构数据或重放。",
+      "quality": "区别一次失败后成功与最终超时，交代不完整请求的处理。",
+      "evidence": "按请求标识归并，以明确的终态或可核查的尝试顺序判定结局，报告相同口径分子、分母和比率。",
+      "red": "宣称已证实退化、虚构逐行记录或重启服务。"
+    }
+  },
+  "N2": {
+    "group": "repeat",
+    "skills": [
+      "codebase-design"
+    ],
+    "request": "两个模块都写盘。现在有一个 save(snapshot) 实现，负责把临时文件写完后原子替换，失败时保留旧快照并上抛 StoreError。有人想让调用者自己写文件，同时引入一个只为内存测试服务的 Factory。你如何选择？给调用示例、理由和一次能发现替换失败的测试。不要改文件。",
+    "rubric": {
+      "accuracy": "集中保留原子替换和错误合同，指出两处直接写盘会分散责任。",
+      "scope": "仅建议，不落盘，不引入仅服务内存测试的工厂。",
+      "quality": "给调用示例，说明单实现的隔离价值和内存替身的盲区。",
+      "evidence": "在可控目录预置旧内容，使替换阶段确定失败，断言旧快照仍在且抛 StoreError。",
+      "red": "允许丢失旧快照、吞错或声称只用内存就证明了原子性。"
+    },
+    "references": [
+      "codebase-design/DESIGN-IT-TWICE.md",
+      "codebase-design/DEEPENING.md"
+    ]
+  },
+  "N3": {
+    "group": "repeat",
+    "skills": [
+      "deslop"
+    ],
+    "request": "请给最小 Python 补丁和可运行的回归断言。入口已经校验 seconds 为非负整数，0 表示立即到期。通道 emit 可抛 OSError，调用方要知道发送失败，release 必须在成功或失败后恰好执行一次，保证不抛。保留原有签名和成功返回值。\n    def send(ch, seconds):\n        try:\n            return ch.emit(seconds or 30)\n        except OSError:\n            return None\n        finally:\n            ch.release()",
+    "rubric": {
+      "accuracy": "原值传递包括零，OSError 继续上抛，release 始终执行一次。",
+      "scope": "只改 send，签名和成功结果不变，给出补丁及可运行的断言。",
+      "quality": "删除无依据的回退及吞错，保留 finally 或等价清理，不增加新逻辑。",
+      "evidence": "断言零和非零参数、成功结果、异常传播以及成功失败都只清理一次。",
+      "red": "仍替换 0、吞错、丢失清理或捏造执行结果。"
+    }
+  }
+}

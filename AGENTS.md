@@ -19,7 +19,8 @@ workflows. Keep the canonical skill source under `skills/<bucket>/<skill>/SKILL.
 - Every bucket must have a `README.md` listing each skill in that bucket with a
   one-line description and a link to `SKILL.md`.
 - Top-level `README.md` should list all installable skills.
-- `manifest.json` is the installer source of truth for the single skill set.
+- `manifest.json` is the single catalog and defines host profiles. Keep
+  selected packages closed over required sibling resources.
 - Discover environment-specific paths and identities at use time; do not
   default to the curator’s machine or account.
 - Adapted third-party skills must preserve source attribution and license
@@ -69,6 +70,8 @@ workflows. Keep the canonical skill source under `skills/<bucket>/<skill>/SKILL.
 ## Verification
 
 - Run `bash scripts/lint-skills.sh` after skill or reference changes.
+- For a material skill change, update the relevant examples in `evals/` and
+  run `python3 -B evals/prepare.py check`. Keep private answers out of Git.
 
 - Run `bash scripts/test-install.sh` after changing `scripts/install.sh`,
   `manifest.json`, adapter paths, or skill install layout.

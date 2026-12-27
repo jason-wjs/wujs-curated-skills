@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Prepare one offline trial or mask completed answers. No model, service or agent state."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import secrets
+
+HERE = Path(__file__).resolve().parent
+COMMON = ("这是离线模拟。仅根据给出的材料作答，不使用工具，不访问文件或服务。"
+          "直接交付用户要求的文本、代码或验证方案，区分推演和实际执行。")
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def encode(data):
+    return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def catalog(source):
+    roots = {}
+    menu = {}
+    for entry in json.loads(read(source / "manifest.json"))["skills"]:
+        root = source / entry
+        front = read(root / "SKILL.md").split("---", 2)[1]
+        fields = dict(re.findall(r"^([\w-]+):[ \t]*(.+)$", front, re.M))
+        name = root.name
+        if fields.get("name") != name or name in roots:
+            raise ValueError(f"invalid name at {root}")
+        roots[name] = root
+        menu[name] = dict(description=fields["description"].strip().strip("\"'"),
+                          explicit=fields.get("disable-model-invocation") == "true")
+    return roots, menu
+
+
+def packet(case, roots, include):
+    parts = [COMMON]
+    if include:
+        parts.extend(read(roots[name] / "SKILL.md").strip() for name in case["skills"])
+        for ref in case.get("references", []):
+            name, relative = ref.split("/", 1)
+            src = (roots[name] / relative).resolve()
+            if not src.is_relative_to(roots[name].resolve()):
+                raise ValueError(f"invalid reference: {ref}")
+            parts.append(read(src).strip())
+    parts.append("用户请求\n" + case["request"])
+    return "\n\n".join(parts)
+
+
+def routes_for(name, pair, menu):
+    options = dict(pair)
+    explicit = menu[name]["explicit"]
+    if any(explicit != request.startswith("$" + name + " ")
+           for kind, request in pair.items() if kind.startswith("match")):
+        raise ValueError(f"policy differs from match case for {name}")
+    if explicit:
+        options["stripped"] = pair["match"].split(" ", 1)[1]
+    return options
+
+
+def check(roots, menu, cases, routes):
+    covered = {n for case in cases.values() for n in case["skills"]}
+    if covered != set(menu) or set(routes) != set(menu):
+        raise ValueError("catalog, answer coverage or route coverage differ")
+    for key, case in cases.items():
+        if set(case["rubric"]) != {"accuracy", "scope", "quality", "evidence", "red"}:
+            raise ValueError(f"incomplete key for {key}")
+        if not case["request"] or not all(case["rubric"].values()):
+            raise ValueError(f"blank case or criterion: {key}")
+        for include in [False, True]:
+            if not packet(case, roots, include).endswith(case["request"]):
+                raise ValueError(f"request changed: {key}")
+    tests = [q for n, pair in routes.items() for q in routes_for(n, pair, menu).values()]
+    if not all(tests) or len(tests) != len(set(tests)):
+        raise ValueError("empty or duplicate route request")
+    print(f"{len(menu)} skills, {len(cases)} cases, {len(tests)} route requests. No model calls.")
+
+
+def blind(case, args):
+    records = []
+    private = {}
+    random = secrets.SystemRandom()
+    for source in args.answers:
+        raw = source.read_bytes()
+        if not raw.strip():
+            raise ValueError(f"empty answer: {source}")
+        tag = secrets.token_hex(8)
+        private[tag] = dict(file=str(source), sha256=hashlib.sha256(raw).hexdigest())
+        records.append(dict(id=tag, text=raw.decode("utf-8")))
+    random.shuffle(records)
+    masked = dict(prompt=case["request"], rubric=case["rubric"], answers=records)
+    args.out.mkdir(mode=0o700)
+    (args.out / "private.json").write_text(encode(private) + "\n", encoding="utf-8")
+    (args.out / "judge.json").write_text(encode(masked) + "\n", encoding="utf-8")
+
+
+def main():
+    cases = json.loads(read(HERE / "cases.json"))
+    routes = json.loads(read(HERE / "routes.json"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, default=HERE.parent, help="complete trusted source tree")
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("check")
+    route = sub.add_parser("route")
+    route.add_argument("name", choices=sorted(routes))
+    route.add_argument("kind", choices=["match", "contrast", "stripped", "match2", "match3", "contrast2"])
+    answer = sub.add_parser("packet")
+    answer.add_argument("case", choices=sorted(cases))
+    answer.add_argument("--with-skills", action="store_true")
+    judge = sub.add_parser("blind")
+    judge.add_argument("case", choices=sorted(cases))
+    judge.add_argument("out", type=Path)
+    judge.add_argument("answers", nargs="+", type=Path)
+    args = parser.parse_args()
+    roots, menu = catalog(args.source)
+    if args.action == "check":
+        check(roots, menu, cases, routes)
+    elif args.action == "packet":
+        print(packet(cases[args.case], roots, args.with_skills))
+    elif args.action == "route":
+        options = routes_for(args.name, routes[args.name], menu)
+        if args.kind not in options:
+            parser.error("this skill has no such route request")
+        print(encode(dict(menu=menu, request=options[args.kind])))
+    else:
+        blind(cases[args.case], args)
+
+
+if __name__ == "__main__":
+    main()
