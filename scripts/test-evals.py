@@ -67,6 +67,15 @@ class Offline(unittest.TestCase):
                 self.score(rows, code=2)
         self.cli("score", "D2", self.packet, self.marks, code=2)
 
+    def test_duplicate_review_fields_cannot_override_a_red_line_or_quote(self):
+        marks = json.dumps(self.rows)
+        self.marks.write_text(marks.replace('"red": false', '"red": true, "red": false', 1))
+        self.cli("score", "D1", self.packet, self.marks, code=2)
+        self.marks.write_text(marks)
+        packet = self.packet.read_text()
+        self.packet.write_text(packet.replace('"text": ', '"text": "other", "text": ', 1))
+        self.cli("score", "D1", self.packet, self.marks, code=2)
+
     def test_previous_recipe_and_direct_delivery(self):
         self.assertEqual(self.cli("packet", "E04"), self.cli("packet", "E04", "--with-skills"))
         self.cli("packet", "E04", "--previous-skills", "--with-skills", code=2)
@@ -97,11 +106,28 @@ class Offline(unittest.TestCase):
             self.assertNotIn("unit,baseline,candidate", example)
 
     def test_old_research_entry_does_not_require_new_reference(self):
-        old = self.cli("packet", "X04", "--previous-skills")
+        self.cli("packet", "X04", "--previous-skills", code=2)
+        previous = self.root / "old"
+        package = previous / "skills/engineering/research"
+        package.mkdir(parents=True)
+        (previous / "manifest.json").write_text(json.dumps({"skills": ["skills/engineering/research"]}))
+        (package / "SKILL.md").write_text("---\nname: research\ndescription: Test\n---\nLEGACY")
+        old = self.cli("--source", previous, "packet", "X04", "--previous-skills")
         new = self.cli("packet", "X04", "--with-skills")
-        self.assertIn("name: research", old)
+        self.assertIn("LEGACY", old)
+        self.assertNotIn("LEGACY", new)
         self.assertNotIn("# Checking an experimental claim", old)
         self.assertIn("# Checking an experimental claim", new)
+
+    def test_same_route_request_can_be_used_before_the_skill_existed(self):
+        previous = self.root / "old"
+        previous.mkdir()
+        (previous / "manifest.json").write_text(json.dumps({"skills": []}))
+        for kind in ("match", "stripped", "contrast"):
+            old = json.loads(self.cli("--source", previous, "route", "remote-probe", kind))
+            new = json.loads(self.cli("route", "remote-probe", kind))
+            self.assertEqual({}, old["menu"])
+            self.assertEqual(old["request"], new["request"])
 
     def test_route_exposes_only_selected_menu_and_policy(self):
         full = json.loads(self.cli("route", "remote-probe", "stripped"))

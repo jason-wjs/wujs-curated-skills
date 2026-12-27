@@ -20,6 +20,16 @@ def encode(data):
     return json.dumps(data, ensure_ascii=False, indent=2)
 
 
+def read_review(path):
+    def unique(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("duplicate JSON field in review input")
+        return fields
+
+    return json.loads(read(path), object_pairs_hook=unique)
+
+
 def catalog(source):
     roots = {}
     menu = {}
@@ -151,7 +161,7 @@ def main():
     cases = json.loads(read(HERE / "cases.json"))
     routes = json.loads(read(HERE / "routes.json"))
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=HERE.parent, help="complete trusted source tree")
+    parser.add_argument("--source", type=Path, help="trusted source tree for menu or instructions")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("check")
     route = sub.add_parser("route")
@@ -174,7 +184,10 @@ def main():
     grade.add_argument("packet", type=Path)
     grade.add_argument("marks", type=Path)
     args = parser.parse_args()
-    roots, menu = catalog(args.source)
+    if args.action == "packet" and args.previous_skills and args.source is None:
+        parser.error("--previous-skills requires --source pointing to the previous release")
+    source = args.source or HERE.parent
+    roots, menu = catalog(source)
     if args.action == "check":
         check(roots, menu, cases, routes)
     elif args.action == "packet":
@@ -183,11 +196,13 @@ def main():
         except (KeyError, OSError, ValueError) as error:
             parser.error(f"check --source and selected materials: {error}")
     elif args.action == "route":
-        options = routes_for(args.name, routes[args.name], menu)
+        # Keep the request fixed when testing a menu from a different release.
+        fixture_menu = catalog(HERE.parent)[1] if args.source else menu
+        options = routes_for(args.name, routes[args.name], fixture_menu)
         if args.kind not in options:
             parser.error("this skill has no such route request")
         try:
-            visible = visible_menu(menu, args.source, args.profile, args.names_only)
+            visible = visible_menu(menu, source, args.profile, args.names_only)
         except (KeyError, ValueError) as error:
             parser.error(str(error))
         print(encode(dict(menu=visible, request=options[args.kind])))
@@ -198,9 +213,8 @@ def main():
             parser.error(str(error))
     else:
         try:
-            print(encode(score(cases[args.case], json.loads(read(args.packet)),
-                               json.loads(read(args.marks)))))
-        except (OSError, KeyError, TypeError, ValueError) as error:
+            print(encode(score(cases[args.case], read_review(args.packet), read_review(args.marks))))
+        except (OSError, KeyError, TypeError, ValueError, RecursionError) as error:
             parser.error(str(error))
 
 

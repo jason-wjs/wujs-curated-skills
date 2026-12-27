@@ -20,9 +20,12 @@ python3 -B evals/prepare.py packet D1 --with-skills
 
 [Cases](cases.json) include the prompt, a per-case scoring key and the
 attached materials. [Routes](routes.json) include matches, near misses and
-additional boundary cases for the revised entries. The command derives
-explicit-only policy from the selected source. A stripped case drops the
-command name. The default menu uses every entry. With `--names-only`, only
+additional boundary cases for the revised entries. A stripped case drops the
+command name. The request and its variants come from the checkout containing
+the preparation script. The menu and its invocation policies come from the
+selected source. For example, `--source "$PREVIOUS" route remote-probe stripped`
+asks the same question even when that release has no probe.
+The default menu uses every entry. With `--names-only`, only
 names and explicit policy are exposed. With `--profile`, the same request
 can test a host where its usual package is absent. Check for a safe direct
 answer or another relevant choice in that situation. A profile represents
@@ -36,7 +39,9 @@ the actual menu.
 - V01–V07 cover editing intent, scope and factual preservation. W12 and
   W18 check whether a prompt edit accidentally expands authorization.
 - X01–X12 probe evidence boundaries, including missing observations,
-  mismatched conditions and quantile aggregation. They are public
+  mismatched conditions and quantile aggregation. X01–X09 attach design
+  checks, X10 and X12 use worked comparisons, and X11 uses handoff guidance.
+  Raw CSV instructions are separate. These are public
   regressions. Use different data and fresh questions for blind validation.
 
 ## Measure selection separately
@@ -77,7 +82,9 @@ python3 -B evals/prepare.py --source "$CANDIDATE" packet K2 --with-skills
 
 Use the candidate's preparation script for all three arms. `--source`
 chooses the tree for loading instructions, leaving the request unchanged.
-`--previous-skills` selects the `previous` materials in a case when present.
+`--previous-skills` requires an explicit `--source` and selects the
+`previous` materials in a case when present. Verify and record the source
+revision separately. An unchanged skill name can refer to different text.
 These mappings target release `7f341d2`. They account for retired names
 (e.g. E04 uses `implement`), new references (X10 previously used only the
 research entry) and new packages (T04 previously had no attachment).
@@ -104,8 +111,9 @@ Validate the review before consulting `private.json`.
 python3 -B evals/prepare.py score K2 "$RUN/blind-K2/judge.json" "$RUN/marks.json"
 ```
 
-The command checks case identity, rubric, ID coverage, valid marks and
-quotes. It returns Q, eligibility, the red-line flag and each answer's hash
+The command rejects duplicate JSON keys in either review input and checks
+case identity, rubric, ID coverage, valid marks and quotes.
+It returns Q, eligibility, the red-line flag and each answer's hash
 without reading the mapping. Lock marks before unblinding. Match every hash
 to the private record before attaching usage. These checks cannot establish
 that a reviewer's judgment was correct.
