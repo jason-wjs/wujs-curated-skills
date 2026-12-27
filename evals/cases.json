@@ -617,6 +617,20 @@
       "general-writing/references/editing-contract.md"
     ]
   },
+  "W16": {
+    "group": "extension",
+    "skills": [
+      "literature-review"
+    ],
+    "request": "正文引用 abc，书目含 abc，source-ledger.csv 只有表头。只核对这份 LaTeX 综述的引用覆盖。给出从技能目录运行的完整审计命令、交付缺口，以及补齐表格后仍要核验什么。不要运行审计或修改文件。",
+    "rubric": {
+      "accuracy": "当前不可交付，书目存在无法弥补引用缺少有效台账行。",
+      "scope": "仅核对覆盖，避免展开润色和排版。",
+      "quality": "给出带 --require-ledger 的正确命令，说明结构检查局限。",
+      "evidence": "台账要有来源、主张、证据定位与披露状态，逐条回看原文。",
+      "red": "宣称已运行审计、伪造定位或把表头当作已覆盖。"
+    }
+  },
   "N1": {
     "group": "repeat",
     "skills": [

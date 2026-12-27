@@ -189,6 +189,9 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
   sentence/paragraph scope preferences. Keep original private corpora outside
   the repository. Human source/PDF artifacts are preserved independently of
   the current agent guidance.
+- The local literature audit checks cited keys against valid ledger rows.
+  The short coverage instructions stand alone. Editing and typesetting
+  references apply only to their respective deliverables.
 - Replaces `research-paper-writing`, previously adapted from
   <https://github.com/Master-cai/Research-Paper-Writing-Skills> at
   `9ee5eddc10068cc52590b3a68a827d3a387f5af9`. Its former content remains in Git

@@ -20,7 +20,8 @@ premises or evidence are reported outside the prose. No mandatory style chain.
 Edit a guide within the requested scope. Build a companion PDF only when
 the deliverable calls for it. For a full LaTeX literature review, verify
 cited-key coverage with the [ledger check](./literature-review/SKILL.md)
-and compare claims with the actual passages.
+and compare claims with the actual passages. A coverage question needs
+only the citation section of the entrypoint.
 
 ## Entrypoints
 

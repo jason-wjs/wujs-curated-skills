@@ -6,29 +6,34 @@ license: MIT
 
 # Literature Review
 
-Apply the [shared editing defaults](../general-writing/references/editing-contract.md) to the requested passage.
+## Citation coverage
 
-Establish the review question, scope, comparison unit, and retrieval cutoff.
-For a substantial review, use the [review plan](assets/review-plan.md),
-[source ledger](assets/source-ledger.csv), and
-[claim-evidence matrix](assets/claim-evidence-matrix.csv). A paragraph edit
-with supplied citations does not need a new retrieval project.
+For a basic coverage question, use this section alone. A draft can omit
+the ledger. For full coverage each cited key needs a bibliography entry
+and a valid ledger row with the source, supported claim,
+evidence location and disclosure status. A header alone covers no keys.
+Verify every claim against its original passage, even after all keys pass.
 
-Read [evidence workflow](references/evidence-workflow.md) for retrieval and
-technical recipe comparisons. Prefer versioned papers, appendices, official
-repositories, and model cards. Verify bibliographic details and the passage
-supporting each substantive claim. Label reported results, derivations,
-inferences, conflicts, and undisclosed details distinctly.
+For a full LaTeX review in the bundled layout, run
+`python3 scripts/audit_review.py PROJECT --require-ledger` from this skill's
+directory. Resolve missing keys, invalid rows and placeholders. The check
+recognizes common literal citations. Inspect custom macros separately.
 
-Compare like units: do not transfer a recipe or result across checkpoints,
-model sizes, modalities, or releases without support. A leaderboard difference
-does not establish a mechanism. Organize synthesis around distinctions that
-answer the review question and cite evidence near claims or table cells.
+## Research and writing
 
-For a LaTeX deliverable, consult
-[project conventions](../paper-writing/references/latex-project-conventions.md).
-For a full LaTeX review with the bundled layout, run
-`python3 scripts/audit_review.py <review-project> --require-ledger` from this
-skill's directory. Resolve missing citation keys, invalid rows and placeholders.
-Check the actual passages against each claim even when every key is covered.
-Build and inspect a requested PDF. Report the retrieval cutoff and evidence gaps.
+Establish the question, scope, comparison unit and retrieval cutoff.
+For substantial reviews use the [review plan](assets/review-plan.md),
+[source ledger](assets/source-ledger.csv) and
+[claim-evidence matrix](assets/claim-evidence-matrix.csv).
+
+For retrieval or technical comparisons read the [evidence workflow](references/evidence-workflow.md).
+Prefer versioned papers, appendices, official repositories and model cards.
+Verify bibliographic details. Distinguish reported results, derivations,
+inferences, conflicts and undisclosed details. Compare like checkpoints,
+model sizes, modalities and releases. A ranking alone cannot establish a
+mechanism. Cite evidence beside each claim and report gaps.
+
+When editing prose apply the [shared defaults](../general-writing/references/editing-contract.md).
+A paragraph edit with supplied citations can stay local. Consult
+[LaTeX conventions](../paper-writing/references/latex-project-conventions.md)
+only when creating or changing a LaTeX project. Build and inspect a requested PDF.
