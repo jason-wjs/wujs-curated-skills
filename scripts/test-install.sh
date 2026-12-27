@@ -307,5 +307,6 @@ python3 -B "$REPO_DIR/scripts/test-review-audit.py"
 
 echo "[test] offline case and trigger coverage"
 python3 -B "$REPO_DIR/evals/prepare.py" check
+python3 -B "$REPO_DIR/scripts/test-evals.py"
 
 echo "All install tests passed."

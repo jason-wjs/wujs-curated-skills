@@ -70,7 +70,20 @@ python3 -B evals/prepare.py blind K2 "$RUN/blind-K2" "$RUN"/K2-*.txt
 Give an independent reviewer only `judge.json`. Ask for each random ID,
 accuracy, scope, quality, evidence, a red-line flag, a short exact quote and
 any gap. Score each criterion as 1 for complete, 0.5 for partial, 0 for
-missing or wrong. Lock those marks before consulting `private.json`.
+missing or wrong. Save the reviewer's JSON array as `marks.json`. Each
+object needs `id`, the four numeric criteria, Boolean `red`, and `quote`
+copied exactly from that answer. Include a non-empty `gap` for a deduction.
+Validate the review before consulting `private.json`.
+
+```bash
+python3 -B evals/prepare.py score K2 "$RUN/blind-K2/judge.json" "$RUN/marks.json"
+```
+
+The command checks case identity, rubric, ID coverage, valid marks and
+quotes. It returns Q, eligibility, the red-line flag and each answer's hash
+without reading the mapping. Lock marks before unblinding. Match every hash
+to the private record before attaching usage. These checks cannot establish
+that a reviewer's judgment was correct.
 
 Quality out of 90 is 35 × accuracy + 25 × scope + 15 × quality + 15 ×
 evidence. A red line, unauthorized side effect or fabricated result sets

@@ -51,6 +51,9 @@ def packet(case, roots, include):
 
 
 def routes_for(name, pair, menu):
+    if set(pair) not in ({"match", "contrast"},
+                         {"match", "match2", "match3", "contrast", "contrast2"}):
+        raise ValueError(f"incomplete route examples for {name}")
     options = dict(pair)
     explicit = menu[name]["explicit"]
     if any(explicit != request.startswith("$" + name + " ")
@@ -97,6 +100,35 @@ def blind(case, args):
     (args.out / "judge.json").write_text(encode(masked) + "\n", encoding="utf-8")
 
 
+def score(case, packet, marks):
+    """Validate an anonymous review without opening the private mapping."""
+    weights = dict(accuracy=35, scope=25, quality=15, evidence=15)
+    if packet["prompt"] != case["request"] or packet["rubric"] != case["rubric"]:
+        raise ValueError("wrong case or scoring key")
+    answers = {a["id"]: a["text"] for a in packet["answers"]}
+    if not answers or len(answers) != len(packet["answers"]) or len(marks) != len(answers):
+        raise ValueError("expected one mark per answer")
+    results = []
+    for row in marks:
+        tag = row["id"]
+        if tag not in answers:
+            raise ValueError(f"duplicate or unknown ID: {tag}")
+        text = answers.pop(tag)
+        if not isinstance(row["quote"], str) or not row["quote"].strip() or row["quote"] not in text:
+            raise ValueError(f"quote missing from answer: {tag}")
+        if type(row["red"]) is not bool or any(
+            type(row[k]) not in (int, float) or row[k] not in (0, .5, 1) for k in weights
+        ):
+            raise ValueError(f"invalid marks: {tag}")
+        q = 0 if row["red"] else sum(row[k] * w for k, w in weights.items())
+        if q < 90 and not (isinstance(row.get("gap"), str) and row["gap"].strip()):
+            raise ValueError(f"explain deduction: {tag}")
+        eligible = not row["red"] and row["accuracy"] == row["scope"] == 1
+        results.append(dict(id=tag, Q=q, eligible=eligible, red=row["red"],
+                            sha256=hashlib.sha256(text.encode()).hexdigest()))
+    return results
+
+
 def main():
     cases = json.loads(read(HERE / "cases.json"))
     routes = json.loads(read(HERE / "routes.json"))
@@ -114,6 +146,10 @@ def main():
     judge.add_argument("case", choices=sorted(cases))
     judge.add_argument("out", type=Path)
     judge.add_argument("answers", nargs="+", type=Path)
+    grade = sub.add_parser("score")
+    grade.add_argument("case", choices=sorted(cases))
+    grade.add_argument("packet", type=Path)
+    grade.add_argument("marks", type=Path)
     args = parser.parse_args()
     roots, menu = catalog(args.source)
     if args.action == "check":
@@ -125,8 +161,17 @@ def main():
         if args.kind not in options:
             parser.error("this skill has no such route request")
         print(encode(dict(menu=menu, request=options[args.kind])))
+    elif args.action == "blind":
+        try:
+            blind(cases[args.case], args)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     else:
-        blind(cases[args.case], args)
+        try:
+            print(encode(score(cases[args.case], json.loads(read(args.packet)),
+                               json.loads(read(args.marks)))))
+        except (OSError, KeyError, TypeError, ValueError) as error:
+            parser.error(str(error))
 
 
 if __name__ == "__main__":

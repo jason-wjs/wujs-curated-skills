@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Offline tests for the public comparison interface."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+PROGRAM = Path(__file__).resolve().parents[1] / "evals/prepare.py"
+
+
+class Offline(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.out = self.root / "blinded"
+        self.answers = [self.root / name for name in ("old.txt", "new.txt")]
+        for path, answer in zip(self.answers, ["first", "second"]):
+            path.write_text(answer)
+        self.cli("blind", "D1", self.out, *self.answers)
+        self.packet = self.out / "judge.json"
+        self.marks = self.root / "marks.json"
+        self.answers_json = json.loads(self.packet.read_text())["answers"]
+        self.rows = [dict(id=a["id"], accuracy=1, scope=1, quality=1, evidence=1,
+                          red=False, quote=a["text"], gap="") for a in self.answers_json]
+
+    def cli(self, *argv, code=0):
+        result = subprocess.run([sys.executable, "-B", str(PROGRAM), *argv],
+                                cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(code, result.returncode, result.stdout + result.stderr)
+        return result.stdout
+
+    def score(self, rows, code=0):
+        self.marks.write_text(json.dumps(rows))
+        return self.cli("score", "D1", self.packet, self.marks, code=code)
+
+    def test_mask_and_no_overwrite(self):
+        self.assertNotIn(str(self.root), self.packet.read_text())
+        key = json.loads((self.out / "private.json").read_text())
+        self.assertEqual(set(key), {a["id"] for a in self.answers_json})
+        for answer in self.answers_json:
+            record = key[answer["id"]]
+            self.assertEqual(sha256(answer["text"].encode()).hexdigest(), record["sha256"])
+            self.assertEqual(answer["text"], Path(record["file"]).read_text())
+        self.cli("blind", "D1", self.out, *self.answers, code=2)
+
+    def test_score_without_the_key(self):
+        (self.out / "private.json").unlink()
+        first, second = self.rows
+        result = json.loads(self.score([dict(first, quality=.5, gap="partial"),
+                                        dict(second, red=True, gap="forbidden")]))
+        self.assertEqual([(82.5, True), (0, False)], [(x["Q"], x["eligible"]) for x in result])
+        self.assertEqual(90, json.loads(self.score(self.rows))[0]["Q"])
+        partial = json.loads(self.score([dict(first, scope=.5, gap="too broad"), second]))
+        self.assertFalse(partial[0]["eligible"])
+
+    def test_mismatched_or_invalid_reviews(self):
+        first, second = self.rows
+        for rows in ([first], [first, first], [dict(first, accuracy=True), second],
+                     [dict(first, red="false"), second], [dict(first, evidence=.1), second],
+                     [dict(first, quote=second["quote"]), second], [dict(first, quote=" "), second],
+                     [dict(first, accuracy=0), second]):
+            with self.subTest(rows=rows):
+                self.score(rows, code=2)
+        self.cli("score", "D2", self.packet, self.marks, code=2)
+
+
+if __name__ == "__main__":
+    unittest.main()
