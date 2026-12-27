@@ -22,6 +22,7 @@
     "./skills/tools/bcecmd",
     "./skills/tools/obsidian-vault",
     "./skills/tools/pueue",
+    "./skills/tools/remote-probe",
     "./skills/writing/abstract-writing",
     "./skills/writing/academic-voice",
     "./skills/writing/anti-defensive-writing",

@@ -186,5 +186,12 @@
   "writing-cadence": {
     "match": "请只调整这一段的长短句节奏，别改术语。",
     "contrast": "核对图中实验数字。"
+  },
+  "remote-probe": {
+    "match": "$remote-probe 仅取指定目标 PID 的启动时间与日志大小。",
+    "match2": "$remote-probe 对已确认节点取一次 GPU 和磁盘状态。",
+    "match3": "$remote-probe 已确认队列，查 17 号作业状态并标出未知项。",
+    "contrast": "帮我提交一项排队训练任务。",
+    "contrast2": "列举 Linux 下常见的资源监控命令。"
   }
 }

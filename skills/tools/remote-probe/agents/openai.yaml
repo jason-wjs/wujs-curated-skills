@@ -1,0 +1,6 @@
+interface:
+  display_name: "Remote probe"
+  short_description: "Sample verified host and job metadata once"
+  default_prompt: "Use $remote-probe to check the specified target and artifacts once, without changing jobs."
+policy:
+  allow_implicit_invocation: false

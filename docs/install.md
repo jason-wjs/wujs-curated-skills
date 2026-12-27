@@ -9,8 +9,8 @@ It never removes excluded entries or changes a client's enablement settings.
 
 | Profile | Selection | Typical use |
 | --- | --- | --- |
-| `workstation` | All 38 | Development, coordination and writing |
-| `macbook` | 36, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
+| `workstation` | All 39 | Development, coordination and writing |
+| `macbook` | 37, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
 | `compute` | 9 named entries | Diagnosis, design, review, tests, cleanup, handoff, queue, transfers and explicit server preparation |
 
 Profiles default to Codex user scope. Without a profile, specify at least one

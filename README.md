@@ -59,6 +59,7 @@ This approach follows OpenAI’s
 - **[bcecmd](./skills/tools/bcecmd/SKILL.md)** — Use when transferring data with bcecmd or configuring and troubleshooting Baidu BOS access.
 - **[obsidian-vault](./skills/tools/obsidian-vault/SKILL.md)** — Use when finding, creating, or editing notes in an Obsidian vault while preserving its existing conventions and links.
 - **[pueue](./skills/tools/pueue/SKILL.md)** — Use when the user requests Pueue/pueued or an existing Pueue queue needs inspection, task submission, or troubleshooting.
+- **[remote-probe](./skills/tools/remote-probe/SKILL.md)** — Use when explicitly asked for a one-shot, read-only metadata check of a known host, job, or experiment artifact.
 
 ### Writing
 
@@ -116,7 +117,7 @@ bash scripts/install.sh --profile macbook --tool codex --tool cursor --cursor-sc
 bash scripts/install.sh --profile compute --dry-run
 ```
 
-Profiles manage 38, 36 and 9 skills respectively. They leave excluded skills
+Profiles manage 39, 37 and 9 skills respectively. They leave excluded skills
 and client settings alone. Inspect the actions, apply in an idle window
 without `--dry-run`, then use `--check`. Keep the rollback ID on that host.
 The full-catalog tool commands also remain available.

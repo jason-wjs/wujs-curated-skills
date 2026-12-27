@@ -10,7 +10,7 @@ in both the bucketed source layout and the flat installed layout. Use the
 | Claude Code | `~/.claude/skills/` | `SKILL.md` with `disable-model-invocation: true` |
 | Cursor | project `.cursor/skills/` or `~/.cursor/skills/` | `SKILL.md` with `disable-model-invocation: true` |
 
-The seven named commands carry both declarations. The optional Cursor bridge
+Explicit-only commands carry both declarations. The optional Cursor bridge
 locates skills. The installer leaves global agent instructions and client
 preferences alone. Remote hosts require separate verification.
 

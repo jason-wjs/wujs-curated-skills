@@ -51,7 +51,7 @@ class Profiles(unittest.TestCase):
         return re.search(r"Rollback ID: ([a-f0-9]{16})", out)[1]
 
     def test_preview_check_and_counts(self):
-        for profile, count in (("workstation", 38), ("macbook", 36), ("compute", 9)):
+        for profile, count in (("workstation", 39), ("macbook", 37), ("compute", 9)):
             args = ["--profile", profile]
             self.assertIn(f"Changes: {count}\n", self.cli(*args, "--dry-run"))
             self.cli(*args, "--check", code=1)
