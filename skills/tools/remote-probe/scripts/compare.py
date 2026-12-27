@@ -110,13 +110,18 @@ def compare(before, after):
     require(elapsed > 0)
     result = {"host": after["host"], "elapsed_seconds": elapsed,
               "state": "partial" if before["unknown"] or after["unknown"] else "ok"}
-    if before.get("issues") or after.get("issues"):
-        result["issues"] = [before.get("issues", {}), after.get("issues", {})]
+    labels = {}
     for kind in MAPS:
         if kind not in fields:
             continue
         a, b = before[kind], after[kind]
         require(a.keys() == b.keys())
+        if after.get("issues"):
+            # An index refers to the request order in its own sample. The
+            # comparison uses the first sample's order for both observations.
+            positions = {key: i for i, key in enumerate(a)}
+            for i, key in enumerate(b):
+                labels[f"{kind}[{i}]"] = f"{kind}[{positions[key]}]"
         result[kind] = {}
         for key, old in a.items():
             new = b[key]
@@ -126,13 +131,13 @@ def compare(before, after):
             elif kind == "disk":
                 change = {"free_bytes_delta": new["free_bytes"] - old["free_bytes"]}
             elif states == ["observed", "observed"]:
-                same = old["start_utc"] == new["start_utc"]
+                same = stamp(old["start_utc"]) == stamp(new["start_utc"])
                 change = {"identity": "same_start" if same else "different_start"}
                 if same:
                     change.update(stat=[old["stat"], new["stat"]], cpu_pct=[old["cpu_pct"], new["cpu_pct"]])
             elif states == ["present", "present"]:
                 change = {"bytes_delta": new["bytes"] - old["bytes"],
-                          "mtime_changed": old["modified_utc"] != new["modified_utc"]}
+                          "mtime_changed": stamp(old["modified_utc"]) != stamp(new["modified_utc"])}
             else:
                 change = {"states": states}
             result[kind][key] = change
@@ -142,6 +147,9 @@ def compare(before, after):
             if kind == "pueue":
                 require(a.keys() == b.keys())
             result[kind] = [a, b]
+    if before.get("issues") or after.get("issues"):
+        later = {labels.get(k, k): v for k, v in after.get("issues", {}).items()}
+        result["issues"] = [before.get("issues", {}), later]
     return result
 
 

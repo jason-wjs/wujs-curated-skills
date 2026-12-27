@@ -171,6 +171,32 @@ os.execv(sys.executable,[sys.executable,'-I','-B','-'])
         self.assertEqual("probe_timeout", result["reason"])
         self.assertEqual("ssh_unavailable", self.cli("--ssh", "node", code=2)["reason"])
 
+    def test_indexed_failures_follow_the_path_when_request_order_changes(self):
+        a = dict(host=HOST, sampled_utc="2026-01-02T01:00:00+00:00", state="partial",
+                 log={"/a": {"state": "unknown"}, "/b": {"state": "absent"}},
+                 gpu={"state": "unknown"}, unknown=["log[0]", "gpu"],
+                 issues={"log[0]": "permission_denied", "gpu": "not_found"})
+        b = dict(a, sampled_utc="2026-01-02T01:00:02+00:00",
+                 log={"/b": {"state": "unknown"}, "/a": {"state": "absent"}})
+        delta = self.diff(a, b, code=1)
+        self.assertEqual(["/a", "/b"], list(delta["log"]))
+        self.assertEqual([a["issues"], {"log[1]": "permission_denied", "gpu": "not_found"}],
+                         delta["issues"])
+        self.assertEqual(["/b", "/a"], list(b["log"]))
+
+    def test_equivalent_utc_strings_are_the_same_observation(self):
+        stamp = "2026-01-02T01:00:00"
+        def sample(end, fraction):
+            when = stamp + fraction + "+00:00"
+            return dict(host=HOST, sampled_utc=end, state="ok", unknown=[],
+                        log={"/a": {"state": "present", "bytes": 1, "modified_utc": when}},
+                        pid={"7": {"state": "observed", "stat": "R", "cpu_pct": 1, "start_utc": when}})
+        a = sample("2026-01-02T01:00:10+00:00", "")
+        b = sample("2026-01-02T01:00:11+00:00", ".000000")
+        delta = self.diff(a, b)
+        self.assertEqual("same_start", delta["pid"]["7"]["identity"])
+        self.assertFalse(delta["log"]["/a"]["mtime_changed"])
+
     def test_bad_arguments_are_rejected_before_transport(self):
         self.tool("ssh", "open('unwanted','w').close()")
         for arg in ("--ssh=-oLocalCommand=x", "--ssh=a;whoami", "--pid=-1", "--pid=0",

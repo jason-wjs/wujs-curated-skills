@@ -65,6 +65,9 @@ python3 -I -B "$SKILL_DIR/scripts/compare.py" "$EARLIER_JSON" "$LATER_JSON"
 - Exit 0 means comparable observations. Exit 1 preserves partial information.
   Exit 2 rejects malformed, mismatched, empty or out-of-order observations.
   If either observation includes `issues`, both maps appear in time order.
+  In the comparison, both sets of indices follow the first sample's order
+  for each field, even if the second request listed the paths or PIDs
+  differently. Compare timestamps by UTC instant.
 - PID identity is reported as `same_start` or `different_start` when the PID
   appears twice. Start time has second precision. A different start rules
   out treating both observations as the same process. For matching starts
