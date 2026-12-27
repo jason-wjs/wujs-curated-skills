@@ -177,6 +177,26 @@ class Change:
     preserve: bool = False
 
 
+def warn_codex_duplicates(roots, destination, packages):
+    """Look for selected names in the other user roots without reading bodies."""
+    for label in ("codex:user", "codex:legacy"):
+        root = roots[label]
+        if destination == root:
+            continue
+        if any(p.is_symlink() for p in (*reversed(root.parents), root)):
+            print(f"warning: skipped linked Codex root {label}", file=sys.stderr)
+            continue
+        try:
+            found = sorted(n for n in packages if (root / n).is_symlink()
+                           or (root / n / "SKILL.md").is_file())
+        except OSError as error:
+            print(f"warning: could not check {label}: {error}", file=sys.stderr)
+            continue
+        if found:
+            print(f"warning: possible duplicate Codex skills in {label}: {', '.join(found)}",
+                  file=sys.stderr)
+
+
 def plan(args, managed):
     packages, retired = catalog(args.profile)
     roots = locations(args)
@@ -190,6 +210,8 @@ def plan(args, managed):
             continue
         if tool == "codex" and label != "codex:" + args.scope:
             continue
+        if tool == "codex":
+            warn_codex_duplicates(roots, root, packages)
         if tool == "cursor":
             entries[root.parent / "rules" / BRIDGE] = REPO / "adapters/cursor" / BRIDGE
         entries.update({root / n: path for n, path in packages.items()})

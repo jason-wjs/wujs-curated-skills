@@ -59,6 +59,24 @@ class Profiles(unittest.TestCase):
         self.cli("--profile", "missing", "--dry-run", code=2)
         self.cli("--rollback", "../other", code=2)
 
+    def test_codex_duplicate_warning_respects_scope_and_leaves_both_alone(self):
+        custom = self.home / "other codex"
+        self.env["CODEX_HOME"] = str(custom)
+        other = custom / "skills"
+        for name in ("handoff", "foreign", "paper-writing"):
+            (other / name).mkdir(parents=True)
+            (other / name / "SKILL.md").write_text("private")
+        warning = "possible duplicate Codex skills in codex:legacy: handoff"
+        out = self.cli(*COMPUTE, "--dry-run")
+        self.assertIn(warning + "\n", out)
+        self.assertFalse(self.root.exists())
+        self.install(*COMPUTE)
+        self.assertIn(warning, self.cli(*COMPUTE, "--check"))
+        self.assertNotIn("duplicate", self.cli(*COMPUTE, "--tool", "claude", "--dry-run"))
+        self.assertIn("codex:user:", self.cli(*COMPUTE, "--scope", "repo", "--dry-run"))
+        self.assertEqual("private", (other / "handoff/SKILL.md").read_text())
+        self.assertNotEqual("private", (self.root / "handoff/SKILL.md").read_text())
+
     def test_macbook_preserves_foreign_and_excluded_skills(self):
         for name in ("teach", "foreign"):
             path = self.root / name
