@@ -16,9 +16,22 @@ is sequential. Do not treat the fields as simultaneous measurements.
 - Exit 1 means partial information. Keep the other results. The `unknown`
   list identifies a failing resource or a zero-based request index. A
   missing CLI, timeout or unsupported format can cause this.
+  The optional `issues` map records known causes for those entries.
+  `permission_denied` reports an OS access error, `not_found` an unavailable
+  command or resource, and `command_timeout` an expired local query.
+  An ordinary missing log or artifact has state `absent`.
 - Exit 2 means invalid arguments (usage on stderr), a host mismatch, or
   no reliable SSH response. Confirm the destination and access before retrying.
   No job outcome follows from any exit code.
+
+When the transport fails, a short `reason` identifies the layer to check.
+`ssh_unavailable` means the controller could not run the client.
+`ssh_timeout`, `ssh_authentication` and `ssh_host_key` are hints from
+recognized SSH diagnostics. Other exit-255 failures use `ssh_transport`.
+`probe_timeout` is the deadline for the whole call. `remote_command`
+indicates another nonzero client exit. `invalid_reply` means the response
+could not be validated. These labels can be incomplete, especially with
+localized clients. Never relax host key checking or infer a failed job.
 
 Log and artifact paths return size and modification time for regular files
 only. Final symlinks are not followed. Directory components are resolved by
@@ -51,6 +64,7 @@ python3 -I -B "$SKILL_DIR/scripts/compare.py" "$EARLIER_JSON" "$LATER_JSON"
 
 - Exit 0 means comparable observations. Exit 1 preserves partial information.
   Exit 2 rejects malformed, mismatched, empty or out-of-order observations.
+  If either observation includes `issues`, both maps appear in time order.
 - PID identity is reported as `same_start` or `different_start` when the PID
   appears twice. Start time has second precision. A different start rules
   out treating both observations as the same process. For matching starts

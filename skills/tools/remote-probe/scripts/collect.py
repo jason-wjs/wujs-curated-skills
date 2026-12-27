@@ -125,13 +125,20 @@ def collect(options):
     if host != options["host"]:
         return dict(report, state="host_mismatch")
     missing = []
+    issues = {}
 
     def observe(label, fn, *args):
         try:
             return fn(*args)
         except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError,
-                subprocess.TimeoutExpired):
+                subprocess.TimeoutExpired) as exc:
             missing.append(label)
+            if isinstance(exc, PermissionError):
+                issues[label] = "permission_denied"
+            elif isinstance(exc, FileNotFoundError):
+                issues[label] = "not_found"
+            elif isinstance(exc, subprocess.TimeoutExpired):
+                issues[label] = "command_timeout"
             return {"state": "unknown"}
 
     for key, fn in (("pid", process), ("log", metadata), ("artifact", metadata), ("disk", disk)):
@@ -150,5 +157,7 @@ def collect(options):
             missing.append("pueue")
         report["pueue"] = phases
     report["unknown"] = missing
+    if issues:
+        report["issues"] = issues
     report["state"] = "partial" if missing else "ok"
     return report

@@ -12,6 +12,22 @@ COLLECTOR = Path(__file__).resolve().with_name("collect.py")
 COMPARISON = runpy.run_path(str(COLLECTOR.with_name("compare.py")))
 
 
+def failure(reason):
+    return {"state": "unknown", "reason": reason}
+
+
+def ssh_error(proc):
+    # These are hints from the SSH client. Never relay diagnostics or log data.
+    if proc.returncode != 255:
+        return failure("remote_command")
+    for marker, label in ((b"Host key verification failed", "ssh_host_key"),
+                          (b"Permission denied (", "ssh_authentication"),
+                          (b"Connection timed out", "ssh_timeout")):
+        if marker in proc.stderr:
+            return failure(label)
+    return failure("ssh_transport")
+
+
 def remote(alias, options):
     # stdin contains the same collector used locally. No request data goes
     # into the remote shell command, including paths with spaces or quotes.
@@ -24,16 +40,20 @@ def remote(alias, options):
            "-o", "PermitLocalCommand=no", alias, "python3 -I -B -"]
     try:
         proc = subprocess.run(cmd, input=program, capture_output=True, timeout=35)
-        if proc.returncode == 0:
-            result = COMPARISON["decode"](proc.stdout)
-            if isinstance(result, dict) and result.get("state") == "host_mismatch":
-                return {"state": "host_mismatch"}
-            COMPARISON["validate"](result, options)
-            return result
-    except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError,
-            subprocess.TimeoutExpired):
-        pass
-    return {"state": "unknown", "reason": "connection_or_remote_probe"}
+    except OSError:
+        return failure("ssh_unavailable")
+    except subprocess.TimeoutExpired:
+        return failure("probe_timeout")
+    if proc.returncode:
+        return ssh_error(proc)
+    try:
+        result = COMPARISON["decode"](proc.stdout)
+        if isinstance(result, dict) and result.get("state") == "host_mismatch":
+            return {"state": "host_mismatch"}
+        COMPARISON["validate"](result, options)
+        return result
+    except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+        return failure("invalid_reply")
 
 
 def main():

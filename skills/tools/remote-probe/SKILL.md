@@ -25,8 +25,9 @@ the actual result separately for a finished task.
 Match the host, job ID and PID start time to the original run. Leave unrelated
 processes alone. A missing PID, fresh log or disconnected client cannot
 establish job completion. Check the queue for pending work before considering
-a retry. Keep unknown states explicit and compare with a previous sample
-when reporting progress. For two saved samples use the local
+a retry. Distinguish access errors and transport failures from job state.
+Keep unknowns explicit and compare with a previous sample when reporting
+progress. For two saved samples use the local
 [comparison tool](scripts/compare.py) with the older file first.
 No automatic polling, cleanup or resubmission.
 

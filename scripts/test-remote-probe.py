@@ -136,6 +136,41 @@ os.execv(sys.executable,[sys.executable,'-I','-B','-'])
             self.assertEqual("unknown", result["state"])
             self.assertNotIn("pid", result)
 
+    def test_transport_diagnostics_do_not_echo_remote_text_or_assert_an_outcome(self):
+        for status, detail, reason in (
+            (255, "secret: Permission denied (publickey).", "ssh_authentication"),
+            (255, "Host key verification failed. secret", "ssh_host_key"),
+            (255, "ssh: connect to host secret port 22: Connection timed out", "ssh_timeout"),
+            (255, "unrecognized secret", "ssh_transport"),
+            (1, "Permission denied (publickey). secret", "remote_command"),
+            (0, "unexpected secret", "invalid_reply"),
+        ):
+            self.tool("ssh", f"import sys\nprint({detail!r}, file=sys.stderr)\nsys.exit({status})")
+            self.assertEqual({"state": "unknown", "reason": reason},
+                             self.cli("--ssh", "node", "--pid", "6", code=2))
+
+    def test_partial_access_reports_keep_other_observations_and_redact_details(self):
+        probe = runpy.run_path(str(SCRIPTS / "collect.py"))
+        path = str(self.tmp / "log")
+        opts = dict(host=HOST, pid=[], disk=[], log=[path], artifact=[], mem=False, gpu=False, pueue_id=[])
+        with patch("pathlib.Path.lstat", side_effect=PermissionError("secret")):
+            a = probe["collect"](opts)
+        self.assertNotIn("secret", json.dumps(a))
+        self.assertEqual({"log[0]": "permission_denied"}, a["issues"])
+        b = self.cli("--log", path)
+        self.assertEqual([a["issues"], {}], self.diff(a, b, code=1)["issues"])
+        for bad in ({"log[0]": "secret"}, {"log[1]": "permission_denied"}, ["secret"]):
+            self.diff(dict(a, issues=bad), b, code=2)
+
+    def test_unavailable_or_timed_out_tools_are_distinguishable(self):
+        result = self.cli("--gpu", "--pueue-id", "1", code=1)
+        self.assertEqual({"gpu": "not_found", "pueue": "not_found"}, result["issues"])
+        probe = runpy.run_path(str(PROBE))
+        with patch("subprocess.run", side_effect=subprocess.TimeoutExpired("ssh", 1)):
+            result = probe["remote"]("node", {"host": HOST})
+        self.assertEqual("probe_timeout", result["reason"])
+        self.assertEqual("ssh_unavailable", self.cli("--ssh", "node", code=2)["reason"])
+
     def test_bad_arguments_are_rejected_before_transport(self):
         self.tool("ssh", "open('unwanted','w').close()")
         for arg in ("--ssh=-oLocalCommand=x", "--ssh=a;whoami", "--pid=-1", "--pid=0",

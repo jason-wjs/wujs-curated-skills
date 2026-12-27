@@ -51,7 +51,7 @@ def validate(data, request=None):
     """Fail closed at the SSH and saved-file boundaries. Never echo raw diagnostics."""
     require(isinstance(data, dict) and isinstance(data["host"], str) and data["host"].strip())
     stamp(data["sampled_utc"])
-    fields = set(data) - {"host", "state", "sampled_utc", "unknown"}
+    fields = set(data) - {"host", "state", "sampled_utc", "unknown", "issues"}
     require(fields <= {*MAPS, "gpu", "mem", "pueue"})
     if request is not None:
         expected = {k for k in (*MAPS, "gpu", "mem") if request[k]}
@@ -97,6 +97,9 @@ def validate(data, request=None):
             if "unknown" in group.values():
                 missing.append(kind)
     require(data["unknown"] == missing and data["state"] == ("partial" if missing else "ok"))
+    issues = data.get("issues", {})
+    require(isinstance(issues, dict) and set(issues) <= set(missing))
+    require(set(issues.values()) <= {"permission_denied", "not_found", "command_timeout"})
     return fields
 
 
@@ -107,6 +110,8 @@ def compare(before, after):
     require(elapsed > 0)
     result = {"host": after["host"], "elapsed_seconds": elapsed,
               "state": "partial" if before["unknown"] or after["unknown"] else "ok"}
+    if before.get("issues") or after.get("issues"):
+        result["issues"] = [before.get("issues", {}), after.get("issues", {})]
     for kind in MAPS:
         if kind not in fields:
             continue

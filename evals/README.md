@@ -30,7 +30,8 @@ a fresh installation. Personal exclusions and leftover copies can change
 the actual menu.
 
 - O01–O06 cover review, cleanup, remote handoff, queue recovery, skill
-  maintenance and resumption. T04 covers PID reuse.
+  maintenance and resumption. T04 covers PID reuse. T05 distinguishes
+  access, transport and job state.
 - E04 and E10 deliberately use direct requests for agreed changes.
 - V01–V07 cover editing intent, scope and factual preservation. W12 and
   W18 check whether a prompt edit accidentally expands authorization.
