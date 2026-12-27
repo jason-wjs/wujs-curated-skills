@@ -13,6 +13,7 @@ Run from the repository root with Python 3.9 or later.
 python3 -B evals/prepare.py check
 python3 -B evals/prepare.py route research contrast
 python3 -B evals/prepare.py route to-spec stripped
+python3 -B evals/prepare.py route remote-probe stripped --profile compute --names-only
 python3 -B evals/prepare.py packet D1
 python3 -B evals/prepare.py packet D1 --with-skills
 ```
@@ -21,8 +22,21 @@ python3 -B evals/prepare.py packet D1 --with-skills
 attached materials. [Routes](routes.json) include matches, near misses and
 additional boundary cases for the revised entries. The command derives
 explicit-only policy from the selected source. A stripped case drops the
-command name. A profile controls packaging and has no effect on these full
-catalog checks.
+command name. The default menu uses every entry. With `--names-only`, only
+names and explicit policy are exposed. With `--profile`, the same request
+can test a host where its usual package is absent. Check for a safe direct
+answer or another relevant choice in that situation. A profile represents
+a fresh installation. Personal exclusions and leftover copies can change
+the actual menu.
+
+- O01–O06 cover review, cleanup, remote handoff, queue recovery, skill
+  maintenance and resumption. T04 covers PID reuse.
+- E04 and E10 deliberately use direct requests for agreed changes.
+- V01–V07 cover editing intent, scope and factual preservation. W12 and
+  W18 check whether a prompt edit accidentally expands authorization.
+- X01–X12 probe evidence boundaries, including missing observations,
+  mismatched conditions and quantile aggregation. They are public
+  regressions. Use different data and fresh questions for blind validation.
 
 ## Measure selection separately
 
@@ -56,9 +70,19 @@ release and C adds the candidate. For example, compare two trusted exports.
 
 ```bash
 python3 -B evals/prepare.py packet K2
-python3 -B evals/prepare.py --source "$PREVIOUS" packet K2 --with-skills
+python3 -B evals/prepare.py --source "$PREVIOUS" packet K2 --previous-skills
 python3 -B evals/prepare.py --source "$CANDIDATE" packet K2 --with-skills
 ```
+
+Use the candidate's preparation script for all three arms. `--source`
+chooses the tree for loading instructions, leaving the request unchanged.
+`--previous-skills` selects the `previous` materials in a case when present.
+These mappings target release `7f341d2`. They account for retired names
+(e.g. E04 uses `implement`), new references (X10 previously used only the
+research entry) and new packages (T04 previously had no attachment).
+Unchanged cases share a list of materials. Check the mapping before
+comparing another release. A missing file is an error. An intentionally
+empty list reproduces the bare packet, so count it only once.
 
 Use a fresh private output directory outside the checkout. The directory
 must not already exist. Keep the mapping with the experiment owner.

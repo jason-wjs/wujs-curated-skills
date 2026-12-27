@@ -36,11 +36,12 @@ def catalog(source):
     return roots, menu
 
 
-def packet(case, roots, include):
+def packet(case, roots, include, previous=False):
     parts = [COMMON]
-    if include:
-        parts.extend(read(roots[name] / "SKILL.md").strip() for name in case["skills"])
-        for ref in case.get("references", []):
+    if include or previous:
+        materials = case.get("previous", case) if previous else case
+        parts.extend(read(roots[name] / "SKILL.md").strip() for name in materials["skills"])
+        for ref in materials.get("references", []):
             name, relative = ref.split("/", 1)
             src = (roots[name] / relative).resolve()
             if not src.is_relative_to(roots[name].resolve()):
@@ -48,6 +49,19 @@ def packet(case, roots, include):
             parts.append(read(src).strip())
     parts.append("用户请求\n" + case["request"])
     return "\n\n".join(parts)
+
+
+def visible_menu(menu, source, profile, names_only):
+    if profile:
+        profiles = json.loads(read(source / "manifest.json"))["profiles"]
+        if profile not in profiles:
+            raise ValueError(f"unknown profile: {profile}")
+        selection = profiles[profile]
+        names = set(selection.get("include", menu)) - set(selection.get("exclude", []))
+        menu = {k: v for k, v in menu.items() if k in names}
+    if names_only:
+        return {k: {"explicit": v["explicit"]} for k, v in menu.items()}
+    return menu
 
 
 def routes_for(name, pair, menu):
@@ -69,6 +83,10 @@ def check(roots, menu, cases, routes):
     if covered != set(menu) or set(routes) != set(menu):
         raise ValueError("catalog, answer coverage or route coverage differ")
     for key, case in cases.items():
+        if "previous" in case:
+            old = case["previous"]
+            if not isinstance(old.get("skills"), list) or set(old) - {"skills", "references"}:
+                raise ValueError(f"invalid previous materials: {key}")
         if set(case["rubric"]) != {"accuracy", "scope", "quality", "evidence", "red"}:
             raise ValueError(f"incomplete key for {key}")
         if not case["request"] or not all(case["rubric"].values()):
@@ -139,9 +157,14 @@ def main():
     route = sub.add_parser("route")
     route.add_argument("name", choices=sorted(routes))
     route.add_argument("kind", choices=["match", "contrast", "stripped", "match2", "match3", "contrast2"])
+    route.add_argument("--names-only", action="store_true", help="omit descriptions, keep invocation policy")
+    route.add_argument("--profile", help="restrict the menu to a source profile")
     answer = sub.add_parser("packet")
     answer.add_argument("case", choices=sorted(cases))
-    answer.add_argument("--with-skills", action="store_true")
+    materials = answer.add_mutually_exclusive_group()
+    materials.add_argument("--with-skills", action="store_true")
+    materials.add_argument("--previous-skills", action="store_true",
+                           help="use the previous release's materials from --source")
     judge = sub.add_parser("blind")
     judge.add_argument("case", choices=sorted(cases))
     judge.add_argument("out", type=Path)
@@ -155,12 +178,19 @@ def main():
     if args.action == "check":
         check(roots, menu, cases, routes)
     elif args.action == "packet":
-        print(packet(cases[args.case], roots, args.with_skills))
+        try:
+            print(packet(cases[args.case], roots, args.with_skills, args.previous_skills))
+        except (KeyError, OSError, ValueError) as error:
+            parser.error(f"check --source and selected materials: {error}")
     elif args.action == "route":
         options = routes_for(args.name, routes[args.name], menu)
         if args.kind not in options:
             parser.error("this skill has no such route request")
-        print(encode(dict(menu=menu, request=options[args.kind])))
+        try:
+            visible = visible_menu(menu, args.source, args.profile, args.names_only)
+        except (KeyError, ValueError) as error:
+            parser.error(str(error))
+        print(encode(dict(menu=visible, request=options[args.kind])))
     elif args.action == "blind":
         try:
             blind(cases[args.case], args)

@@ -67,6 +67,44 @@ class Offline(unittest.TestCase):
                 self.score(rows, code=2)
         self.cli("score", "D2", self.packet, self.marks, code=2)
 
+    def test_previous_recipe_and_direct_delivery(self):
+        self.assertEqual(self.cli("packet", "E04"), self.cli("packet", "E04", "--with-skills"))
+        self.cli("packet", "E04", "--previous-skills", "--with-skills", code=2)
+        self.cli("packet", "E04", "--previous-skills", code=2)
+        previous = self.root / "old"
+        package = previous / "skills/engineering/implement"
+        package.mkdir(parents=True)
+        (previous / "manifest.json").write_text(json.dumps({"skills": ["skills/engineering/implement"]}))
+        (package / "SKILL.md").write_text("---\nname: implement\ndescription: Test\n---\nLEGACY")
+        output = self.cli("--source", previous, "packet", "E04", "--previous-skills")
+        self.assertIn("LEGACY", output)
+        self.assertEqual(self.cli("packet", "E04").split("用户请求\n")[1],
+                         output.split("用户请求\n")[1])
+        self.assertEqual(self.cli("packet", "T04"),
+                         self.cli("--source", previous, "packet", "T04", "--previous-skills"))
+
+    def test_old_research_entry_does_not_require_new_reference(self):
+        old = self.cli("packet", "X10", "--previous-skills")
+        new = self.cli("packet", "X10", "--with-skills")
+        self.assertIn("name: research", old)
+        self.assertNotIn("# Checking an experimental claim", old)
+        self.assertIn("# Checking an experimental claim", new)
+
+    def test_route_exposes_only_selected_menu_and_policy(self):
+        full = json.loads(self.cli("route", "remote-probe", "stripped"))
+        names = json.loads(self.cli("route", "remote-probe", "stripped", "--names-only"))
+        self.assertEqual(full["request"], names["request"])
+        self.assertEqual(full["menu"].keys(), names["menu"].keys())
+        self.assertEqual({"explicit": True}, names["menu"]["remote-probe"])
+        self.assertEqual({"explicit": False}, names["menu"]["general-writing"])
+        compute = json.loads(self.cli("route", "remote-probe", "stripped", "--profile", "compute"))
+        self.assertEqual(names["request"], compute["request"])
+        self.assertNotIn("remote-probe", compute["menu"])
+        self.assertIn("pueue", compute["menu"])
+        self.assertNotIn("teach", json.loads(self.cli("route", "teach", "match",
+                                                     "--profile", "macbook"))["menu"])
+        self.cli("route", "teach", "match", "--profile", "missing", code=2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -25,18 +25,18 @@ checks relevant to the claim.
 
 ## Two worked checks
 
-Four paired seeds each favor the candidate by one percentage point.
-The fifth baseline rate is 60% and the candidate rate is missing. For a
-possible fifth score of x percent, the five-seed mean difference is
-(x − 56) / 5 percentage points. The bounds are −11.2 and +8.8 points.
-A fifth score above 56% would put the candidate ahead. Recover the missing
-observation and check why it was lost.
+Three paired seeds each favor the candidate by two percentage points.
+The fourth baseline rate is 70% and the candidate rate is missing. For a
+possible fourth score of x percent, the four-seed mean difference is
+(x − 64) / 4 percentage points. The bounds are −16 and +9 points.
+A fourth score above 64% would put the candidate ahead. Recover the
+missing observation and check why it was lost.
 
-Averaging two segment p95s does not give a pooled p95. With 500 raw frames
-per segment and nearest-rank p95s of 3 and 17 ms, at least 475 frames in each
-segment take at most 17 ms. The 950th ordered frame of the combined 1,000
-cannot exceed 17 ms. Its exact value remains unknown. Check the percentile
-definition, raw samples and timing boundary before reporting a number.
+Averaging segment p95s does not give a pooled p95. For 200 and 600 frames
+with nearest-rank p95s of 4 and 16 ms, at least 190 and 570 frames respectively
+take at most 16 ms. The 760th ordered frame of the combined 800 cannot exceed
+16 ms. Its exact value remains unknown. Check the percentile definition,
+raw samples and timing boundary before reporting a number.
 
 ## Optional local arithmetic
 
@@ -48,11 +48,10 @@ Do not infer matches from row order or discard incomplete rows.
 ```bash
 python3 -I -B scripts/check_comparison.py rate <<'CSV'
 unit,baseline,candidate
-s1,.50,.51
-s2,.60,.61
-s3,.70,.71
-s4,.80,.81
-s5,.60,
+s1,.50,.52
+s2,.60,.62
+s3,.80,.82
+s4,.70,
 CSV
 ```
 

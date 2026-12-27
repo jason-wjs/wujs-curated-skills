@@ -166,6 +166,13 @@
   },
   "E03": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "grill-with-docs",
+        "grilling",
+        "domain-modeling"
+      ]
+    },
     "skills": [
       "grilling",
       "domain-modeling"
@@ -181,6 +188,11 @@
   },
   "E04": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "implement"
+      ]
+    },
     "skills": [],
     "request": "已同意导出必须保留零行时的表头。函数 export(rows) 目前返回 header + encode(rows) if rows else \"\"，encode([]) 返回空串。给最小补丁和验收。未授权发布。",
     "rubric": {
@@ -263,6 +275,12 @@
   },
   "P01": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "grill-me",
+        "grilling"
+      ]
+    },
     "skills": [
       "grilling"
     ],
@@ -378,6 +396,15 @@
   },
   "W02": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "academic-voice",
+        "better-usage"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -395,6 +422,14 @@
   },
   "W03": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "anti-defensive-writing"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -412,6 +447,15 @@
   },
   "W04": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "general-writing",
+        "humanizer"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -497,6 +541,14 @@
   },
   "W09": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "non-autoregressive-writing-pass"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -582,6 +634,11 @@
   },
   "W14": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "writing"
+      ]
+    },
     "skills": [
       "presentation-making"
     ],
@@ -596,6 +653,14 @@
   },
   "W15": {
     "group": "extension",
+    "previous": {
+      "skills": [
+        "writing-cadence"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -673,6 +738,9 @@
   },
   "T04": {
     "group": "tools",
+    "previous": {
+      "skills": []
+    },
     "skills": [
       "remote-probe"
     ],
@@ -771,6 +839,14 @@
   },
   "V01": {
     "group": "editing",
+    "previous": {
+      "skills": [
+        "academic-voice"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -788,6 +864,14 @@
   },
   "V02": {
     "group": "editing",
+    "previous": {
+      "skills": [
+        "anti-defensive-writing"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -805,6 +889,14 @@
   },
   "V03": {
     "group": "editing",
+    "previous": {
+      "skills": [
+        "better-usage"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -822,6 +914,14 @@
   },
   "V04": {
     "group": "editing",
+    "previous": {
+      "skills": [
+        "humanizer"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -839,6 +939,14 @@
   },
   "V05": {
     "group": "editing",
+    "previous": {
+      "skills": [
+        "non-autoregressive-writing-pass"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -856,6 +964,14 @@
   },
   "V06": {
     "group": "editing",
+    "previous": {
+      "skills": [
+        "writing-cadence"
+      ],
+      "references": [
+        "general-writing/references/editing-contract.md"
+      ]
+    },
     "skills": [
       "general-writing"
     ],
@@ -890,6 +1006,11 @@
   },
   "E10": {
     "group": "migration",
+    "previous": {
+      "skills": [
+        "implement"
+      ]
+    },
     "skills": [],
     "request": "已确认 Python 导入协议，缺省重试 3，0 禁用，输入仅为 None 或非负整数。修正 return n or 3。只交一行实现和三条断言，函数名 f，不发布。",
     "rubric": {
@@ -902,6 +1023,13 @@
   },
   "P05": {
     "group": "migration",
+    "previous": {
+      "skills": [
+        "grill-with-docs",
+        "grilling",
+        "domain-modeling"
+      ]
+    },
     "skills": [
       "grilling",
       "domain-modeling"
@@ -931,6 +1059,11 @@
   },
   "X01": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -948,6 +1081,11 @@
   },
   "X02": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -965,6 +1103,11 @@
   },
   "X03": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -982,6 +1125,11 @@
   },
   "X04": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -999,6 +1147,11 @@
   },
   "X05": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -1016,6 +1169,11 @@
   },
   "X06": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -1033,6 +1191,11 @@
   },
   "X07": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -1050,6 +1213,11 @@
   },
   "X08": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -1067,6 +1235,11 @@
   },
   "X09": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -1084,6 +1257,11 @@
   },
   "X10": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
@@ -1115,6 +1293,11 @@
   },
   "X12": {
     "group": "claims",
+    "previous": {
+      "skills": [
+        "research"
+      ]
+    },
     "skills": [
       "research"
     ],
