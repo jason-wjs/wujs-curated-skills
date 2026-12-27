@@ -55,6 +55,6 @@ The skill infers which structure applies:
 
 - If `CONTEXT-MAP.md` exists, read it to find contexts
 - If only a root `CONTEXT.md` exists, single context
-- If neither exists, create a root `CONTEXT.md` lazily when the first term is resolved
+- If neither exists, keep agreed terms in chat unless maintaining a glossary is in scope. In that case use the requested location or a root `CONTEXT.md`.
 
 When multiple contexts exist, infer which one the current topic relates to. If unclear, ask.

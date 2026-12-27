@@ -69,6 +69,9 @@ from it, not only in a general acknowledgments sentence.
 
 ## Build, Inspect, And Publish
 
+Use these steps for a requested PDF deliverable. Skip builds and publication
+for discussion or source-only examples. Follow the authorized destination.
+
 From the guide root:
 
 ```sh
@@ -91,11 +94,11 @@ mkdir -p build/rendered
 pdftoppm -png -r 120 build/human-writing-guide-main.pdf build/rendered/page
 ```
 
-Publish the final bytes at the outermost guide level:
+For the bundled final PDF, place the verified bytes at the guide root.
 
 ```sh
 cp build/human-writing-guide-main.pdf human-writing-guide-main.pdf
 cmp -s build/human-writing-guide-main.pdf human-writing-guide-main.pdf
 ```
 
-The task is not complete if the finished PDF exists only under `build/`.
+A build check alone can leave its output in `build/`.

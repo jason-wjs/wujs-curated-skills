@@ -24,8 +24,7 @@ preserve attribution, and keep private corpora outside the collection. Avoid
 turning one author's choice into a universal rule. Verify template commands
 against the actual preamble rather than guessing from their names.
 
-When changing LaTeX content, build the requested artifact, inspect affected
-pages and overall layout, and fix errors introduced by the change. Publish the
-matching named PDF at the guide's documented location. Preserve existing entry
-names; use descriptive names for new projects. Report the source/PDF paths and
-any build limitation. Do not run mandatory Humanizer or other style passes.
+For advice or a teaching example, reply inline and label uncompiled material.
+When editing a guide, preserve existing entry names. Build and inspect the PDF
+when the artifact is in scope. Follow the guide's named output convention and
+report the paths and any build limitations. Publish only when authorized.

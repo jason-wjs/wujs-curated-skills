@@ -24,10 +24,11 @@ label implementation observations separately from required behavior.
 
 ## Destination
 
-Use the user's destination or the project's `docs/agents/issue-tracker.md`.
-If no destination is established, save to `.scratch/<feature-slug>/spec.md`
-and report the path. Publish externally only when requested or already
-authorized. Mark ready for implementation only if blocking questions are resolved.
+Deliver a draft in chat unless saving or publishing is in scope. For a saved
+spec, follow the requested destination or `docs/agents/issue-tracker.md`.
+If a local file is requested without a convention, use
+`.scratch/<feature-slug>/spec.md`. Publish externally only when authorized.
+Flag any blockers to implementation. Include the location of any saved spec.
 
 A spec describes the target. For current execution state, failed attempts, and
 next-session instructions, use `handoff` instead; reference the spec there.

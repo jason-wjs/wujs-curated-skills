@@ -23,11 +23,10 @@ speculative prefactoring and tickets whose only purpose is maintaining machinery
 the agent introduced without a requirement. Discuss consequential decomposition
 choices; do not repeat approval of a breakdown already agreed.
 
-Use the requested destination or `docs/agents/issue-tracker.md`. Otherwise write
-local files under `.scratch/<feature-slug>/issues/<NN>-<slug>.md` in dependency
-order. Publish externally only within the user's authorization, using native
-blocking links if supported or explicit references otherwise. Mark blocked
-questions honestly rather than labeling every ticket ready.
-
-Return the ticket locations and dependencies. Creating tickets does not itself
-authorize executing them, closing their parent, or clearing the session context.
+For a breakdown or draft, return the tickets and dependencies in chat.
+When saving is in scope, follow the requested destination or the project's
+`docs/agents/issue-tracker.md`. For requested local files without a convention,
+use `.scratch/<feature-slug>/issues/<NN>-<slug>.md` in dependency order.
+Publish only when authorized. Use supported blocking links or explicit
+references and report the locations. Creating tickets alone does not authorize
+execution, closing their parent or clearing session context.

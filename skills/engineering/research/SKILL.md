@@ -5,13 +5,12 @@ description: "Use when gathering source-backed technical findings into a reusabl
 
 # Research
 
-Investigate the question against primary sources: official documentation,
-source code, specifications, and first-party APIs. Distinguish source facts,
-inferences, and unresolved questions. Match the depth to the decision at hand.
+Give the answer and its limits. Cite primary evidence beside each material
+claim, including the relevant version, section or revision. Distinguish shipped
+behavior from proposals, and observations from inferences. When sources
+conflict, say what would resolve the discrepancy.
 
-Save a concise cited Markdown note at the requested location or the project's
-existing research-note location. Include the answer, supporting evidence, and
-limitations; link sources next to the claims they support.
-
-Research directly unless a background agent is available, authorized, and
-useful alongside independent work. Delegation is optional, not a prerequisite.
+Respect the requested source set and output. A question about supplied
+material can be answered inline. Save a cited note only when a file is in
+scope, using the requested destination or the project's established location.
+A reusable draft in chat needs no extra file or background task.

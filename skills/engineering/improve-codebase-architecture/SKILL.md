@@ -22,13 +22,11 @@ Prefer the project's terms. For deep-module analysis, consult
 replacements for service, API, or boundary. Flag existing ADR trade-offs when
 proposing to revisit them.
 
-For an assessment request, present the candidates in an HTML report with
-before/after diagrams and a top recommendation, following
-[HTML-REPORT.md](HTML-REPORT.md). Honor a requested text-only format. Save the
-report to the OS temporary directory and return its absolute path.
-Finish with recommendations. If implementation is
-already requested and scope is clear, continue; ask about consequential choices
-rather than requiring a separate candidate-selection ceremony.
+Give the top recommendation and trade-offs inline for a discussion. When an
+HTML report is requested, follow [HTML-REPORT.md](HTML-REPORT.md) and return
+the requested path or a temporary local path. For an assessment alone, stop
+at recommendations. If implementation is already authorized and clear, carry
+it through without another selection step.
 
 Use [Compare Interface Designs](../codebase-design/DESIGN-IT-TWICE.md) when alternatives would clarify a
 real interface decision. Record durable terminology and decisions only when

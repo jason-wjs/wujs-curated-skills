@@ -43,7 +43,7 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 - Upstream commit: `8370e760d0251a3738e006aeacec6d1cb31dd208`
 - Local source: `skills/productivity/handoff/SKILL.md`
 - License: MIT, preserved by repository license and this source record.
-- Local policy: maintained as an adapted skill from the upstream collection.
+- Local policy: paste-ready state across hosts, including job identity and recovery checks.
 
 ### `skills/productivity/teach`
 
@@ -70,7 +70,7 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 - Upstream commit: `391a2701dd94`
 - Local source: `skills/engineering/domain-modeling/SKILL.md`
 - License: MIT, preserved by repository license and this source record.
-- Local policy: adapted with adjacent `CONTEXT-FORMAT.md` and `ADR-FORMAT.md`.
+- Local policy: glossary and ADR templates apply within the requested documentation scope.
 
 ### `skills/engineering/diagnosing-bugs`
 
@@ -90,8 +90,8 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 - Upstream commit: `391a2701dd94`
 - Local source: `skills/engineering/to-spec/SKILL.md`
 - License: MIT, preserved by repository license and this source record.
-- Local policy: adapted; Matt setup skill replaced with inline issue-tracker
-  resolution (GitHub or local `.scratch/`).
+- Local policy: drafts stay in chat. Saved work follows the requested tracker
+  or existing project convention, with `.scratch/` for local files.
 
 ### `skills/engineering/to-tickets`
 
@@ -128,7 +128,7 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 - Upstream commit: `391a2701dd94`
 - Local source: `skills/engineering/research/SKILL.md`
 - License: MIT, preserved by repository license and this source record.
-- Local policy: adapted research-note workflow with optional delegation.
+- Local policy: cite the version and source near claims. Save notes only in scope.
 
 ### `skills/engineering/codebase-design`
 
@@ -146,9 +146,8 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 - Upstream commit: `ed37663cc5fbef691ddfecd080dff42f7e7e350d`
 - Local source: `skills/engineering/improve-codebase-architecture/SKILL.md`
 - License: MIT, preserved by repository license and this source record.
-- Local policy: retains upstream HTML reports, scope selection, and explicit-only
-  invocation; uses curated outcome-based assessment with optional follow-up.
-  Shared vocabulary/interface references live in `codebase-design`.
+- Local policy: explicit invocation, inline recommendations and optional HTML
+  reports. Interface comparisons live in `codebase-design`.
 
 ### `skills/engineering/tdd`
 

@@ -4,5 +4,7 @@ description: "Use when interviewing about a plan while recording domain terms an
 disable-model-invocation: true
 ---
 
-Run a grilling session using the `grilling` skill, and use `domain-modeling` to record resolved terminology or consequential
-decisions when useful. Existing project formats take precedence.
+Use `grilling` to challenge the plan one consequential question at a time.
+Use `domain-modeling` for terminology and decisions. Keep them in chat for a
+discussion-only request. Write agreed conclusions only within the requested
+documentation scope and follow existing project conventions.
