@@ -12,7 +12,7 @@ tracker entries when these are part of the requested deliverable.
 - **[diagnosing-bugs](./diagnosing-bugs/SKILL.md)** — Use when investigating a hard-to-reproduce bug, an unclear root cause, or a performance regression.
 - **[domain-modeling](./domain-modeling/SKILL.md)** — Use when resolving domain terminology or documenting a consequential architecture decision.
 - **[improve-codebase-architecture](./improve-codebase-architecture/SKILL.md)** — Use when assessing architectural friction or proposing a concrete refactor.
-- **[research](./research/SKILL.md)** — Use when gathering source-backed technical findings into a reusable research note.
+- **[research](./research/SKILL.md)** — Use when gathering source-backed technical findings or checking whether an experiment supports a claim.
 - **[tdd](./tdd/SKILL.md)** — Use when the user requests test-first development or a red-green-refactor workflow.
 - **[to-spec](./to-spec/SKILL.md)** — Use when turning an aligned discussion into requirements and acceptance criteria for implementation.
 - **[to-tickets](./to-tickets/SKILL.md)** — Use when splitting an agreed plan into independently verifiable implementation tickets.

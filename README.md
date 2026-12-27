@@ -39,7 +39,7 @@ This approach follows OpenAI’s
 - **[diagnosing-bugs](./skills/engineering/diagnosing-bugs/SKILL.md)** — Use when investigating a hard-to-reproduce bug, an unclear root cause, or a performance regression.
 - **[domain-modeling](./skills/engineering/domain-modeling/SKILL.md)** — Use when resolving domain terminology or documenting a consequential architecture decision.
 - **[improve-codebase-architecture](./skills/engineering/improve-codebase-architecture/SKILL.md)** — Use when assessing architectural friction or proposing a concrete refactor.
-- **[research](./skills/engineering/research/SKILL.md)** — Use when gathering source-backed technical findings into a reusable research note.
+- **[research](./skills/engineering/research/SKILL.md)** — Use when gathering source-backed technical findings or checking whether an experiment supports a claim.
 - **[tdd](./skills/engineering/tdd/SKILL.md)** — Use when the user requests test-first development or a red-green-refactor workflow.
 - **[to-spec](./skills/engineering/to-spec/SKILL.md)** — Use when turning an aligned discussion into requirements and acceptance criteria for implementation.
 - **[to-tickets](./skills/engineering/to-tickets/SKILL.md)** — Use when splitting an agreed plan into independently verifiable implementation tickets.

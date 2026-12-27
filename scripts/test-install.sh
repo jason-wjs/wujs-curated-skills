@@ -319,6 +319,9 @@ python3 -B "$REPO_DIR/scripts/test-profiles.py"
 echo "[test] literature review ledger"
 python3 -B "$REPO_DIR/scripts/test-review-audit.py"
 
+echo "[test] paired evidence and measurement boundaries"
+python3 -B "$REPO_DIR/scripts/test-comparison.py"
+
 echo "[test] read-only remote probe with offline fixtures"
 python3 -B "$REPO_DIR/scripts/test-remote-probe.py"
 
