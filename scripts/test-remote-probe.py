@@ -58,17 +58,37 @@ class Snapshot(unittest.TestCase):
 
     def test_pid_is_not_conflated_with_command_failure(self):
         self.tool("ps", """import sys, os
-assert sys.argv[1:] == ['-p',sys.argv[2],'-o','stat=','-o','lstart=']
+assert sys.argv[1:] == ['-p',sys.argv[2],'-o','stat=','-o','%cpu=','-o','lstart=']
 assert os.environ['TZ']=='UTC'
 if sys.argv[2]=='1':sys.exit(1)
 if sys.argv[2]=='2':sys.exit('secret')
-print('S  Fri Jan  2 01:00:10 2026')
+print('S  125.7  Fri Jan  2 01:00:10 2026')
 """)
         result = self.cli("--pid", "1", "--pid", "2", "--pid", "3", code=1)
         self.assertEqual(["pid[1]"], result["unknown"])
         self.assertEqual("not_observed", result["pid"]["1"]["state"])
         self.assertEqual("unknown", result["pid"]["2"]["state"])
-        self.assertEqual("Fri Jan 2 01:00:10 2026", result["pid"]["3"]["start_utc"])
+        self.assertEqual("2026-01-02T01:00:10+00:00", result["pid"]["3"]["start_utc"])
+        self.assertEqual(125.7, result["pid"]["3"]["cpu_pct"])
+
+    def test_malformed_process_does_not_leak_or_claim_an_identity(self):
+        for value in ("S secret", "secret 1 Fri Jan 2 01:00:00 2026",
+                      "R nan Fri Jan 2 01:00:00 2026", "S 10 missing date",
+                      "S 0 Fri Jan 99 01:00:00 2026", ""):
+            self.tool("ps", f"print({value!r})")
+            result = self.cli("--pid", "1", "--pid", "1", "--disk", str(self.tmp), code=1)
+            self.assertEqual(["pid[0]"], result["unknown"])
+            self.assertEqual({"state": "unknown"}, result["pid"]["1"])
+            self.assertIn("total_bytes", result["disk"][str(self.tmp)])
+
+    def test_transport_requires_requested_fields_and_no_unsolicited_data(self):
+        data = dict(state="ok", host=HOST, sampled_utc="2026-01-02T01:00:00+00:00", unknown=[])
+        for extra in ({}, {"pid": {"1": {"state": "not_observed"}}, "debug": "secret"},
+                      {"pid": {"1": {"state": "observed", "stat": "secret"}}},
+                      {"pid": {"1": {"state": "unknown"}}},
+                      {"pid": {"1": {"state": "not_observed"}}, "sampled_utc": "yesterday"}):
+            self.tool("ssh", f"print({json.dumps(dict(data, **extra))!r})")
+            self.assertEqual("unknown", self.cli("--ssh", "test", "--pid", "1", code=2)["state"])
 
     def test_queue_minimizes_output_and_unknown_format(self):
         tasks = {"0": {"status": {"Done": {"result": "secret"}}},
@@ -122,6 +142,79 @@ os.execv(sys.executable,[sys.executable,'-I','-B','-'])
                     "--pueue-id=-1", "--log=local.name"):
             self.assertIsNone(self.cli("--ssh", "node", arg, code=2))
         self.assertFalse((self.tmp / "unwanted").exists())
+
+    def diff(self, first, second, code=0):
+        a, b = self.tmp / "a.json", self.tmp / "b.json"
+        a.write_text(json.dumps(first))
+        b.write_text(json.dumps(second))
+        r = subprocess.run([sys.executable, "-I", "-B", str(SCRIPTS / "compare.py"), str(a), str(b)],
+                           cwd=self.tmp, env=self.env, capture_output=True, text=True, timeout=10)
+        self.assertEqual(code, r.returncode, r)
+        self.assertNotIn("secret", r.stdout + r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        return json.loads(r.stdout) if r.stdout else None
+
+    def test_changes_keep_pid_reuse_and_file_replacement_distinct(self):
+        log = self.tmp / "new log"
+        log.write_text("secret")
+        self.tool("ps", "print('R+  1.0  Fri Jan 2 01:00:10 2026')")
+        args = ["--pid", "7", "--log", str(log), "--artifact", str(self.tmp / "out"),
+                "--disk", str(self.tmp)]
+        first = self.cli(*args)
+        log.write_text("short")
+        (self.tmp / "out").write_text("secret")
+        second = self.cli(*args)
+        first["sampled_utc"] = "2026-01-02T01:00:11+00:00"
+        second["sampled_utc"] = "2026-01-02T01:00:19+00:00"
+        change = self.diff(first, second)
+        self.assertEqual(8, change["elapsed_seconds"])
+        self.assertEqual(-1, change["log"][str(log)]["bytes_delta"])
+        self.assertEqual(["absent", "present"], change["artifact"][str(self.tmp / "out")]["states"])
+        self.assertIn("free_bytes_delta", change["disk"][str(self.tmp)])
+        self.assertEqual("same_start", change["pid"]["7"]["identity"])
+        second["pid"]["7"]["start_utc"] = "2026-01-02T01:00:16+00:00"
+        self.assertEqual({"identity": "different_start"}, self.diff(first, second)["pid"]["7"])
+
+    def test_refuse_unmatched_or_invalid_samples(self):
+        first = self.cli("--artifact", str(self.tmp / "a"))
+        first["sampled_utc"] = "2026-01-02T01:00:10+00:00"
+        second = dict(first, sampled_utc="2026-01-02T01:00:20+00:00")
+        for bad in (first, dict(second, host="other"), dict(second, sampled_utc="bad"),
+                    dict(second, artifact={"/different": {"state": "absent"}}),
+                    dict(second, artifact={"/a": {"state": "present", "bytes": "secret"}}),
+                    dict(second, pid={"1": {"state": "not_observed"}}),
+                    dict(second, state="unknown"), ["secret"], {}, None):
+            self.assertIsNone(self.diff(first, bad, code=2))
+        self.diff(second, first, code=2)
+
+    def test_compare_partial_then_recovered_without_guessing(self):
+        args = ["--pid", "7", "--gpu", "--pueue-id", "4", "--artifact", str(self.tmp / "out")]
+        a = self.cli(*args, code=1)
+        self.tool("nvidia-smi", "print('0, 5, 100, 2000')")
+        self.tool("pueue", """print('{"tasks":{"4":{"status":"Queued","command":"secret"}}}')""")
+        self.tool("ps", "print('S  0.0  Fri Jan 2 01:00:10 2026')")
+        b = self.cli(*args)
+        result = self.diff(a, b, code=1)
+        self.assertEqual("unknown", result["pid"]["7"]["state"])
+        self.assertEqual("Queued", result["pueue"][1]["4"])
+        self.assertEqual(100, result["gpu"][1][0]["used_mib"])
+        self.assertEqual("partial", result["state"])
+
+    def test_unexpected_gpu_format_leaves_other_fields_available(self):
+        for line in ("0, 101, 20, 300", "1, secret, 20, 300", "0, 0, -2, 20"):
+            self.tool("nvidia-smi", f"print({line!r})")
+            result = self.cli("--gpu", "--disk", str(self.tmp), code=1)
+            self.assertEqual(["gpu"], result["unknown"])
+            self.assertIn("free_bytes", result["disk"][str(self.tmp)])
+
+    def test_valid_partial_reply_over_ssh(self):
+        self.tool("ssh", """import sys,os
+os.execv(sys.executable,[sys.executable,'-I','-B','-'])
+""")
+        result = self.cli("--ssh", "node", "--pid", "3", "--pueue-id", "0", "--gpu",
+                          "--artifact", str(self.tmp), code=1)
+        self.assertEqual("not_regular", result["artifact"][str(self.tmp)]["state"])
+        self.assertEqual(["pid[0]", "gpu", "pueue"], result["unknown"])
 
     def test_timeout_and_macos_memory(self):
         probe = runpy.run_path(str(PROBE))

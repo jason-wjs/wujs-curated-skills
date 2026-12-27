@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 COLLECTOR = Path(__file__).resolve().with_name("collect.py")
+VALIDATE = runpy.run_path(str(COLLECTOR.with_name("compare.py")))["validate"]
 
 
 def remote(alias, options):
@@ -26,11 +27,11 @@ def remote(alias, options):
         if proc.returncode == 0:
             result = json.loads(proc.stdout)
             if isinstance(result, dict) and result.get("state") == "host_mismatch":
-                return {"state": "host_mismatch", "host": result.get("host")}
-            if (isinstance(result, dict) and result.get("state") in ("ok", "partial")
-                    and result.get("host") == options["host"] and result.get("sampled_utc")):
-                return result
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+                return {"state": "host_mismatch"}
+            VALIDATE(result, options)
+            return result
+    except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError,
+            subprocess.TimeoutExpired):
         pass
     return {"state": "unknown", "reason": "connection_or_remote_probe"}
 
@@ -47,6 +48,8 @@ def main():
     for flag in ("gpu", "mem"):
         parser.add_argument("--" + flag, action="store_true")
     opts = vars(parser.parse_args())
+    for key in ("pid", "log", "artifact", "disk", "pueue_id"):
+        opts[key] = list(dict.fromkeys(opts[key]))
     alias = opts.pop("ssh")
     if alias is not None and not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", alias):
         parser.error("--ssh requires a configured alias or hostname")

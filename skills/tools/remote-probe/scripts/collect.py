@@ -1,9 +1,11 @@
 """Collect one metadata snapshot on the target, without a shell or persistent files."""
 import datetime
 import json
+import math
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import stat
 import subprocess
@@ -19,7 +21,7 @@ def command(argv, allow_missing_pid=False):
     proc = subprocess.run(argv, capture_output=True, stdin=subprocess.DEVNULL,
                           env=dict(os.environ, LC_ALL="C", TZ="UTC"), timeout=4)
     if allow_missing_pid and proc.returncode == 1 and not proc.stdout.strip() and not proc.stderr:
-        return ""
+        return None
     if proc.returncode != 0:
         raise ValueError("command failed")
     return proc.stdout.decode("utf-8").strip()
@@ -27,12 +29,19 @@ def command(argv, allow_missing_pid=False):
 
 def process(pid):
     # No argv, environment, executable name, or process tree.
-    raw = command(["ps", "-p", str(pid), "-o", "stat=", "-o", "lstart="],
+    raw = command(["ps", "-p", str(pid), "-o", "stat=", "-o", "%cpu=", "-o", "lstart="],
                   allow_missing_pid=True)
-    if not raw:
+    if raw is None:
         return {"state": "not_observed"}
-    status, start = raw.split(maxsplit=1)
-    return {"state": "observed", "stat": status, "start_utc": " ".join(start.split())}
+    status, cpu, start = raw.split(maxsplit=2)
+    percent = float(cpu)
+    if not re.fullmatch(r"[DIKRSTUWXZt][A-Za-z0-9+<>=/.-]*", status) or not (
+        math.isfinite(percent) and percent >= 0
+    ):
+        raise ValueError("unexpected process data")
+    stamp = datetime.datetime.strptime(start, "%a %b %d %H:%M:%S %Y")
+    return {"state": "observed", "stat": status, "cpu_pct": percent,
+            "start_utc": stamp.replace(tzinfo=datetime.timezone.utc).isoformat()}
 
 
 def metadata(name):
@@ -72,9 +81,12 @@ def gpus():
         raise ValueError("missing GPU data")
     result = []
     for row in raw.splitlines():
-        idx, util, used, total = row.split(",")
-        result.append({"index": int(idx), "utilization_pct": int(util) if util.strip().isdigit() else None,
-                       "used_mib": int(used), "total_mib": int(total)})
+        idx, util, used, total = [v.strip() for v in row.split(",")]
+        pct = None if util in ("N/A", "[N/A]", "[Not Supported]") else int(util)
+        if (pct is not None and not 0 <= pct <= 100) or min(int(idx), int(used), int(total)) < 0:
+            raise ValueError("invalid GPU counters")
+        result.append({"index": int(idx), "utilization_pct": pct, "used_mib": int(used),
+                       "total_mib": int(total)})
     return result
 
 
@@ -107,7 +119,8 @@ def collect(options):
     def observe(label, fn, *args):
         try:
             return fn(*args)
-        except (OSError, ValueError, KeyError, TypeError, OverflowError, subprocess.TimeoutExpired):
+        except (OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError,
+                subprocess.TimeoutExpired):
             missing.append(label)
             return {"state": "unknown"}
 

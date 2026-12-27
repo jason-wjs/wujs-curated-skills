@@ -32,3 +32,32 @@ locally on the target and selects requested IDs from a tasks map. Only
 recognized phases leave the collector. It never returns command lines,
 environment variables, queue logs or raw stderr. Avoid querying an unverified
 daemon. A missing ID can indicate a different queue or a cleaned record.
+
+## Comparing samples
+
+When two probe results are already available as private local JSON files, use
+[compare.py](scripts/compare.py) offline. It reads regular files only. Use
+matching host and selectors, and increasing UTC sample times. With SSH,
+compare the same independently verified destination and queue. A hostname
+alone cannot prove that the machine or daemon has not changed.
+
+```bash
+python3 -I -B "$SKILL_DIR/scripts/compare.py" "$EARLIER_JSON" "$LATER_JSON"
+```
+
+- Exit 0 means comparable observations. Exit 1 preserves partial information.
+  Exit 2 rejects malformed, mismatched, empty or out-of-order observations.
+- PID identity is reported as `same_start` or `different_start` when the PID
+  appears twice. Start time has second precision. A different start rules
+  out treating both observations as the same process. For matching starts
+  the two `cpu_pct` values are the platform's `ps` estimates. The averaging
+  window varies by system, and multithreaded processes can exceed 100%.
+- A file size delta measures the path, which could have rotated or been
+  replaced. A changed timestamp alone says nothing about useful progress.
+  Missing, nonregular or unknown files do not get a synthetic zero size.
+- Disk free-space deltas describe the shared filesystem. Memory, GPU and
+  queue readings are returned as chronological pairs. Changes in device
+  enumeration, host load or task ID reuse need independent verification.
+
+Use a private directory and restrictive permissions if saving snapshots is
+in scope. Paths, host identifiers and job metadata can themselves be sensitive.
