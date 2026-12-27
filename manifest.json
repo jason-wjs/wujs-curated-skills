@@ -51,5 +51,29 @@
     "zoom-out",
     "research-paper-writing",
     "edit-article"
-  ]
+  ],
+  "profiles": {
+    "workstation": {
+      "exclude": []
+    },
+    "macbook": {
+      "exclude": [
+        "bootstrap-shared-server",
+        "teach"
+      ]
+    },
+    "compute": {
+      "include": [
+        "bootstrap-shared-server",
+        "code-review",
+        "codebase-design",
+        "deslop",
+        "diagnosing-bugs",
+        "tdd",
+        "handoff",
+        "bcecmd",
+        "pueue"
+      ]
+    }
+  }
 }

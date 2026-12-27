@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Run the public CLI against disposable homes. No live agent or network."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO = Path(__file__).resolve().parents[1]
+COMPUTE = ["--profile", "compute"]
+DUAL = [*COMPUTE, "--tool", "codex", "--tool", "cursor", "--cursor-scope", "user"]
+
+
+class Profiles(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.home = self.base / "home with spaces"
+        self.home.mkdir()
+        self.env = dict(os.environ, HOME=str(self.home), PYTHONDONTWRITEBYTECODE="1")
+        self.env.pop("CODEX_HOME", None)
+        self.root = self.home / ".agents/skills"
+        self.cursor = self.home / ".cursor/skills"
+        self.state = self.home / ".local/state/wujs-curated-skills"
+        self.repo = REPO
+
+    def fixture(self):
+        self.repo = self.base / "release"
+        for path in ("skills", "adapters", "scripts"):
+            shutil.copytree(REPO / path, self.repo / path)
+        shutil.copy2(REPO / "manifest.json", self.repo)
+        return self.repo / "manifest.json"
+
+    def cli(self, *args, code=0, command=None):
+        cmd = command or ["bash", str(self.repo / "scripts/install.sh")]
+        result = subprocess.run([*cmd, *args], cwd=self.base, env=self.env,
+                                capture_output=True, text=True)
+        out = result.stdout + result.stderr
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(code, result.returncode, out)
+        return out
+
+    def install(self, *options):
+        out = self.cli(*options)
+        return re.search(r"Rollback ID: ([a-f0-9]{16})", out)[1]
+
+    def test_preview_check_and_counts(self):
+        for profile, count in (("workstation", 38), ("macbook", 36), ("compute", 9)):
+            args = ["--profile", profile]
+            self.assertIn(f"Changes: {count}\n", self.cli(*args, "--dry-run"))
+            self.cli(*args, "--check", code=1)
+        self.assertEqual([], list(self.home.iterdir()))
+        self.cli("--profile", "missing", "--dry-run", code=2)
+        self.cli("--rollback", "../other", code=2)
+
+    def test_macbook_preserves_foreign_and_excluded_skills(self):
+        for name in ("teach", "foreign"):
+            path = self.root / name
+            path.mkdir(parents=True)
+            (path / "local").write_text(name)
+        args = ["--profile", "macbook"]
+        tx = self.install(*args)
+        self.cli(*args, "--check")
+        self.assertFalse((self.root / "bootstrap-shared-server").exists())
+        self.assertTrue((self.root / "paper-writing/SKILL.md").is_file())
+        self.assertTrue((self.root / "general-writing/references/editing-contract.md").is_file())
+        self.cli("--rollback", tx)
+        self.assertEqual({"teach", "foreign"}, {p.name for p in self.root.iterdir()})
+        for name in ("teach", "foreign"):
+            self.assertEqual(name, (self.root / name / "local").read_text())
+
+    def test_dual_target_idempotent_and_reversible(self):
+        tx = self.install(*DUAL)
+        self.assertEqual(0o700, self.state.stat().st_mode & 0o777)
+        before = {p: p.stat().st_mtime_ns for p in self.home.rglob("*")}
+        self.cli(*DUAL, "--check")
+        self.assertIn("Changes: 0\n", self.cli(*DUAL))
+        self.cli("--rollback", tx, "--dry-run")
+        self.assertEqual(before, {p: p.stat().st_mtime_ns for p in self.home.rglob("*")})
+        for root in (self.root, self.cursor):
+            self.assertEqual(9, len(list(root.iterdir())))
+            self.assertTrue((root / "codebase-design/DEEPENING.md").is_file())
+            self.assertFalse((root / "writing").exists())
+        self.cli("--rollback", tx)
+        self.assertFalse(self.root.exists())
+        self.assertFalse(self.cursor.exists())
+        self.assertIn("Changes: 0\n", self.cli("--rollback", tx))
+
+    def test_baseline_adoption_receipt_and_permissions(self):
+        self.fixture()
+        src = self.repo / "skills/productivity/handoff"
+        path = self.root / "handoff"
+        path.parent.mkdir(parents=True)
+        shutil.copytree(src, path)
+        entry = path / "SKILL.md"
+        original = entry.read_bytes()
+        entry.chmod(0o600)
+        (src / "SKILL.md").write_bytes(original + b"\nrevised\n")
+        self.cli(*COMPUTE, code=2)
+        self.assertEqual([path], list(self.root.iterdir()))
+        tx = self.install(*COMPUTE, "--baseline", str(REPO))
+        self.assertEqual(0o600, entry.stat().st_mode & 0o777)
+        self.assertIn(b"revised", entry.read_bytes())
+        (src / "SKILL.md").write_bytes(original + b"\nv3\n")
+        second = self.install(*COMPUTE)
+        self.assertIn(b"v3", entry.read_bytes())
+        self.cli("--rollback", tx, code=2)
+        self.cli("--rollback", second)
+        self.cli("--rollback", tx)
+        self.assertEqual(original, entry.read_bytes())
+        self.assertEqual(0o600, entry.stat().st_mode & 0o777)
+
+    def test_drift_in_either_target_blocks_all_updates_and_rollback(self):
+        tx = self.install(*DUAL)
+        first = self.root / "code-review/SKILL.md"
+        last = self.cursor / "pueue/local.md"
+        last.write_text("private edit")
+        self.cli(*DUAL, "--baseline", str(REPO), code=2)
+        self.cli("--rollback", tx, code=2)
+        self.assertTrue(first.exists())
+        self.assertEqual("private edit", last.read_text())
+        last.unlink()
+        first.chmod(0o600)
+        self.cli("--rollback", tx, code=2)
+        self.assertTrue((self.cursor / "pueue/SKILL.md").exists())
+
+    def test_altered_backup_refused_before_rollback(self):
+        path = self.root / "handoff"
+        path.parent.mkdir(parents=True)
+        shutil.copytree(REPO / "skills/productivity/handoff", path)
+        self.fixture()
+        (self.repo / "skills/productivity/handoff/SKILL.md").write_text("new")
+        tx = self.install(*COMPUTE, "--baseline", str(REPO))
+        backup = self.state / tx
+        saved = next(backup.glob("*/SKILL.md"))
+        saved.write_text("damaged")
+        self.cli("--rollback", tx, code=2)
+        self.assertEqual("new", (path / "SKILL.md").read_text())
+        self.assertEqual(9, len(list(self.root.iterdir())))
+
+    def test_linked_parents_and_nested_links_refused(self):
+        self.root.parent.mkdir()
+        outside = self.base / "outside"
+        outside.mkdir()
+        self.root.symlink_to(outside)
+        self.cli(*COMPUTE, code=2)
+        self.assertEqual([], list(outside.iterdir()))
+        self.root.unlink()
+        path = self.root / "handoff"
+        path.mkdir(parents=True)
+        (path / "SKILL.md").symlink_to(outside / "absent")
+        self.cli(*COMPUTE, code=2)
+        self.assertTrue((path / "SKILL.md").is_symlink())
+        self.assertEqual([path], list(self.root.iterdir()))
+
+    def test_bridge_symlink_cannot_redirect_a_copy(self):
+        dest = self.cursor.parent / "rules/wujs-curated-skills.mdc"
+        dest.parent.mkdir(parents=True)
+        external = self.base / "personal"
+        external.write_text("safe")
+        dest.symlink_to(external)
+        self.cli(*DUAL, code=2)
+        self.assertFalse(self.root.exists())
+        self.assertEqual("safe", external.read_text())
+
+    def test_bad_catalog_or_incomplete_profile_fails_before_copy(self):
+        path = self.fixture()
+        data = json.loads(path.read_text())
+        for bad in (["tdd"], ["grill-me"], ["unknown"], ["writing"], ["handoff"] * 2, []):
+            data["profiles"]["compute"] = {"include": bad}
+            path.write_text(json.dumps(data))
+            self.cli(*COMPUTE, code=2)
+        for entry in ("../skills/x", "./skills/tools/missing", data["skills"][0]):
+            path.write_text(json.dumps(dict(data, skills=data["skills"] + [entry])))
+            self.cli("--tool", "codex", code=2)
+        self.assertFalse(self.root.exists())
+
+    def test_pruned_directory_is_recoverable(self):
+        stale = self.root / "diagnose"
+        stale.mkdir(parents=True)
+        (stale / "SKILL.md").write_text("legacy skill")
+        (stale / "example").write_text("old bytes")
+        tx = self.install(*COMPUTE, "--prune")
+        self.assertFalse(stale.exists())
+        self.cli("--rollback", tx)
+        self.assertEqual("old bytes", (stale / "example").read_text())
+
+    def test_prune_leaves_a_same_named_file_alone(self):
+        self.root.mkdir(parents=True)
+        note = self.root / "diagnose"
+        note.write_text("personal notes")
+        self.cli(*COMPUTE, "--prune", code=2)
+        self.assertEqual("personal notes", note.read_text())
+        self.assertEqual([note], list(self.root.iterdir()))
+
+    def test_truncated_but_valid_plan_is_refused(self):
+        tx = self.install(*COMPUTE)
+        plan = self.state / tx / "plan.json"
+        data = json.loads(plan.read_text())
+        data["changes"].pop()
+        plan.write_text(json.dumps(data))
+        self.assertIn("damaged rollback plan", self.cli("--rollback", tx, code=2))
+        self.assertEqual(9, len(list(self.root.iterdir())))
+
+    def test_shared_directory_mode_survives_update(self):
+        self.fixture()
+        self.install(*COMPUTE)
+        local = self.root / "handoff"
+        local.chmod(0o2775)
+        if local.stat().st_mode & 0o7777 != 0o2775:
+            self.skipTest("filesystem does not support setgid directories")
+        src = self.repo / "skills/productivity/handoff/SKILL.md"
+        src.write_bytes(src.read_bytes() + b"\nrevision\n")
+        tx = self.install(*COMPUTE)
+        self.assertEqual(0o2775, local.stat().st_mode & 0o7777)
+        self.cli("--rollback", tx)
+        self.assertEqual(0o2775, local.stat().st_mode & 0o7777)
+
+    def test_second_writer_is_refused(self):
+        self.state.mkdir(mode=0o700, parents=True)
+        fd = os.open(self.state, os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.cli(*COMPUTE, code=2)
+            self.assertFalse(self.root.exists())
+        finally:
+            os.close(fd)
+
+    def injected(self, body):
+        script = """
+import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv.pop(1))
+import install
+root = Path.home() / '.agents/skills'
+""" + body + """
+try:
+    sys.exit(install.main())
+except (OSError, ValueError) as exc:
+    print(exc, file=sys.stderr)
+    sys.exit(2)
+"""
+        return self.cli(*COMPUTE, code=2, command=[
+            sys.executable, "-B", "-c", script, str(self.repo / "scripts")])
+
+    def test_edit_after_initial_read_stops_replacement(self):
+        self.fixture()
+        self.install(*COMPUTE)
+        src = self.repo / "skills/engineering/code-review/SKILL.md"
+        src.write_bytes(src.read_bytes() + b"\nrevision\n")
+        self.injected("""
+original = install.fingerprints
+def edit(path):
+    pair = original(path)
+    if path == root / 'code-review':
+        (path / 'SKILL.md').write_text('concurrent change')
+        install.fingerprints = original
+    return pair
+install.fingerprints = edit
+""")
+        self.assertEqual("concurrent change", (self.root / "code-review/SKILL.md").read_text())
+
+    def test_automatic_undo_never_discards_a_concurrent_edit(self):
+        self.fixture()
+        self.install(*COMPUTE)
+        for name in ("code-review", "deslop"):
+            src = self.repo / "skills/engineering" / name / "SKILL.md"
+            src.write_bytes(src.read_bytes() + b"\nrevision\n")
+        out = self.injected("""
+original = os.rename
+def edit(src, dst):
+    if src.name == 'new' and dst.name == 'deslop':
+        (root / 'code-review/local').write_text('mine')
+        raise OSError('simulated failure')
+    original(src, dst)
+os.rename = edit
+""")
+        self.assertIn("concurrent edit preserved", out)
+        self.assertEqual("mine", (self.root / "code-review/local").read_text())
+        self.assertEqual((REPO / "skills/engineering/deslop/SKILL.md").read_text(),
+                         (self.root / "deslop/SKILL.md").read_text())
+
+    def test_second_swap_failure_restores_first(self):
+        self.fixture()
+        self.install(*COMPUTE)
+        names = ["code-review", "deslop"]
+        for name in names:
+            (self.repo / "skills/engineering" / name / "SKILL.md").write_text("update")
+        # Fail only a single in-process rename. No production fault-injection flag.
+        result = self.injected("""
+rename = os.rename
+def fail(src, dst):
+    if src.name == 'new' and dst.name == 'deslop':
+        raise OSError('simulated second swap failure')
+    rename(src, dst)
+os.rename = fail
+""")
+        self.assertIn("simulated second swap failure", result)
+        for name in names:
+            self.assertEqual((REPO / "skills/engineering" / name / "SKILL.md").read_bytes(),
+                             (self.root / name / "SKILL.md").read_bytes())
+        self.assertFalse(list(self.root.parent.glob(".curated-*")))
+
+
+if __name__ == "__main__":
+    unittest.main()

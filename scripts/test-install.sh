@@ -5,6 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/wujs-curated-skills-install-test.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
+export HOME="$TMP_DIR/default-home" PYTHONDONTWRITEBYTECODE=1
+unset CODEX_HOME
+mkdir -p "$HOME"
 
 assert_file() {
   local path="$1"
@@ -140,7 +143,7 @@ assert_no_path "$TMP_DIR/project/.cursor/skills/research-paper-writing"
 
 echo "[test] cursor install accepts deprecated include-personal option"
 bash "$REPO_DIR/scripts/install.sh" --tool cursor --project "$TMP_DIR/cursor-compat" --include-personal >/dev/null 2>"$TMP_DIR/compat-warning"
-rg -q "deprecated" "$TMP_DIR/compat-warning"
+grep -q "deprecated" "$TMP_DIR/compat-warning"
 assert_file "$TMP_DIR/cursor-compat/.cursor/skills/bootstrap-shared-server/SKILL.md"
 assert_file "$TMP_DIR/cursor-compat/.cursor/skills/bootstrap-shared-server/references/operating-contract.md"
 assert_file "$TMP_DIR/cursor-compat/.cursor/skills/bootstrap-shared-server/references/verification-and-rollback.md"
@@ -287,7 +290,7 @@ if HOME="$TMP_DIR/bad-link-home" bash "$REPO_DIR/scripts/install.sh" --tool code
   echo "expected refusal for link to repository root" >&2
   exit 1
 fi
-rg -q 'symlink into this repo' "$TMP_DIR/bad-link-output"
+grep -q 'symlink into this repo' "$TMP_DIR/bad-link-output"
 assert_file "$REPO_DIR/manifest.json"
 
 echo "[test] bootstrap candidate behavior"
@@ -295,5 +298,11 @@ python3 "$REPO_DIR/scripts/test-bootstrap-profile.py"
 
 echo "[test] complete packages across supported install locations"
 python3 "$REPO_DIR/scripts/check-installed-skills.py" "$TMP_DIR"
+
+echo "[test] profile safety and recovery"
+python3 -B "$REPO_DIR/scripts/test-profiles.py"
+
+echo "[test] literature review ledger"
+python3 -B "$REPO_DIR/scripts/test-review-audit.py"
 
 echo "All install tests passed."
