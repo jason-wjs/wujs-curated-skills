@@ -149,6 +149,13 @@ the backup and the changed copy separate for reconciliation. A verified
 backup protects regular files and permission bits. It does not reproduce
 running processes, file ownership, open handles, or external settings.
 
+A hard exit can leave one private `.curated-<rollback-id>-<suffix>`
+directory per affected client root, beside `skills/`. A normal exit removes
+the staging directories. Rollback uses the saved originals in the state
+directory and leaves any abandoned staging data alone. Match the ID to
+the journal, check for local edits and verify recovery before deciding
+what to do with a leftover directory. Avoid wildcard cleanup.
+
 ## Compatibility
 
 - `--method symlink` is for a stable development checkout. Source edits then

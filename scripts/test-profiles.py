@@ -390,7 +390,7 @@ class Profiles(unittest.TestCase):
         finally:
             os.close(fd)
 
-    def injected(self, body):
+    def injected(self, body, args=COMPUTE, code=2):
         script = """
 import os, sys
 from pathlib import Path
@@ -404,8 +404,31 @@ except (OSError, ValueError) as exc:
     print(exc, file=sys.stderr)
     sys.exit(2)
 """
-        return self.cli(*COMPUTE, code=2, command=[
+        return self.cli(*args, code=code, command=[
             sys.executable, "-B", "-c", script, str(self.repo / "scripts")])
+
+    def test_abrupt_exit_leaves_one_identifiable_stage_per_client(self):
+        out = self.injected("""
+rename = os.rename
+def interrupt(src, dst):
+    rename(src, dst)
+    if src.name == 'new' and dst.parent == root:
+        os._exit(77)
+os.rename = interrupt
+""", args=DUAL, code=77)
+        tx = re.search(r"Rollback ID: ([a-f0-9]{16})", out)[1]
+        for root in (self.root, self.cursor):
+            stages = list(root.parent.glob(".curated-*"))
+            self.assertEqual(1, len(stages))
+            self.assertTrue(stages[0].name.startswith(f".curated-{tx}-"))
+            self.assertEqual(0o700, stages[0].stat().st_mode & 0o777)
+            self.assertFalse(list(root.glob(".curated-*")))
+        self.assertTrue(list(self.root.iterdir()))
+        self.cli("--rollback", tx)
+        self.cli("--rollback", tx, "--check")
+        for root in (self.root, self.cursor):
+            self.assertFalse(list(root.glob("*")))
+            self.assertEqual(1, len(list(root.parent.glob(".curated-*"))))
 
     def test_edit_after_initial_read_stops_replacement(self):
         self.fixture()

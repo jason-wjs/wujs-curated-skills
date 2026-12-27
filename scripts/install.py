@@ -354,6 +354,7 @@ def apply(changes, managed, created):
     journal = []
     staged = []
     with ExitStack() as scratch:
+        stages = {}
         for i, change in enumerate(changes):
             dst = change.dst
             # Only remove directories created here, never pre-existing empty roots.
@@ -362,8 +363,13 @@ def apply(changes, managed, created):
                     directory.mkdir(parents=True)
                     if directory == dst.parent or directory.name in (".agents", ".cursor", ".claude", ".codex"):
                         created.add(directory)
-            tmp = Path(scratch.enter_context(tempfile.TemporaryDirectory(
-                prefix=".curated-", dir=dst.parent.parent)))
+            # Keep staging outside discovery roots and identifiable after a hard exit.
+            client = dst.parent.parent
+            if client not in stages:
+                stages[client] = Path(scratch.enter_context(tempfile.TemporaryDirectory(
+                    prefix=f".curated-{transaction}-", dir=client)))
+            tmp = stages[client] / str(i)
+            tmp.mkdir(mode=0o700)
             new = tmp / "new"
             if change.src is not None:
                 if change.symlink:
