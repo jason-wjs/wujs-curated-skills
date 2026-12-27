@@ -34,7 +34,9 @@
 
 > 用 `$research` 判断这些记录最多能支持什么表述。核对版本、权重、数据划分、对照条件、统计单位和缺失结果。给最有力的其他解释、能区分它的最小检查，以及是否值得扩大实验。只分析，不申请资源。
 
-有原始测量或配对数据时再看[实验核对与本地复算](../skills/engineering/research/evidence-checks.md)。简单查值直接答。多篇文献的比较和来源核验由 [literature-review](../skills/writing/literature-review/SKILL.md) 处理。只问引用覆盖时，核对引用键、书目和来源台账即可。覆盖完整仍需逐条核实原文。
+简单查值直接答。判断对照是否公平可看[实验设计与分母](../skills/engineering/research/evidence-checks.md)。缺失种子或汇总分位数先看[反例](../skills/engineering/research/worked-comparisons.md)，有对齐的原始测量时再[本地复算](../skills/engineering/research/scripts/README.md)。
+
+多篇文献的比较和来源核验由 [literature-review](../skills/writing/literature-review/SKILL.md) 处理。只问引用覆盖时，核对引用键、书目和来源台账即可。覆盖完整仍需逐条核实原文。
 
 ### 只改指定文字
 

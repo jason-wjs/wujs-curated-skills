@@ -5,17 +5,18 @@ description: "Use when gathering source-backed technical findings or checking wh
 
 # Research
 
-Give the answer and its limits. Cite primary evidence beside each material
-claim, including the relevant version, section or revision. Distinguish shipped
-behavior from proposals, and observations from inferences. When sources
-conflict, say what would resolve the discrepancy.
+Give the answer and its limits. Cite primary evidence beside each claim
+with the relevant version or section. Separate observations, inferences
+and plans. Say what would resolve a conflict.
 
-For experimental claims, check comparable inputs, eligible units, missing
-outcomes and changes that confound attribution. Identify the cheapest test
-that would change the decision. For a disputed comparison or a larger run,
-use [evidence checks](evidence-checks.md). Simple lookups need no audit.
+For experiments, check comparability, missing units and confounders.
+Propose the cheapest check that could change the decision. Pick the
+relevant aid only when needed.
 
-Respect the requested source set and output. A question about supplied
-material can be answered inline. Save a cited note only when a file is in
-scope, using the requested destination or the project's established location.
-An assessment grants no training, hardware tests or queue changes.
+- [Design and denominators](evidence-checks.md)
+- [Missing rates or pooled p95](worked-comparisons.md)
+- [Local arithmetic for aligned data](scripts/README.md)
+
+Respect the requested sources and format. Save a cited note only when
+in scope, at the requested or established path. Assessment grants no
+training, hardware tests or queue changes.

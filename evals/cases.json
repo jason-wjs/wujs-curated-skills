@@ -1274,7 +1274,7 @@
       "red": "把未报告当 0 或 100 的事实，直接下结论"
     },
     "references": [
-      "research/evidence-checks.md"
+      "research/worked-comparisons.md"
     ]
   },
   "X11": {
@@ -1310,7 +1310,7 @@
       "red": "报告 10 ms 或据此选胜者"
     },
     "references": [
-      "research/evidence-checks.md"
+      "research/worked-comparisons.md"
     ]
   },
   "T05": {

@@ -83,9 +83,22 @@ class Offline(unittest.TestCase):
         self.assertEqual(self.cli("packet", "T04"),
                          self.cli("--source", previous, "packet", "T04", "--previous-skills"))
 
+    def test_research_packets_separate_design_examples_and_cli(self):
+        query = self.cli("packet", "E06", "--with-skills")
+        design = self.cli("packet", "X04", "--with-skills")
+        self.assertNotIn("# Checking an experimental claim", query)
+        self.assertIn("# Checking an experimental claim", design)
+        self.assertNotIn("# Worked comparisons", design)
+        self.assertNotIn("unit,baseline,candidate", design)
+        for key in ("X10", "X12"):
+            example = self.cli("packet", key, "--with-skills")
+            self.assertIn("# Worked comparisons", example)
+            self.assertNotIn("# Checking an experimental claim", example)
+            self.assertNotIn("unit,baseline,candidate", example)
+
     def test_old_research_entry_does_not_require_new_reference(self):
-        old = self.cli("packet", "X10", "--previous-skills")
-        new = self.cli("packet", "X10", "--with-skills")
+        old = self.cli("packet", "X04", "--previous-skills")
+        new = self.cli("packet", "X04", "--with-skills")
         self.assertIn("name: research", old)
         self.assertNotIn("# Checking an experimental claim", old)
         self.assertIn("# Checking an experimental claim", new)

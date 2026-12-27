@@ -1,6 +1,7 @@
 """Check evidence arithmetic with invented units and no external data or compute."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import unittest
@@ -10,6 +11,14 @@ HEADER = "unit,baseline,candidate\n"
 
 
 class Comparison(unittest.TestCase):
+    def test_published_csv_example(self):
+        guide = PROGRAM.with_name("README.md").read_text()
+        rows = re.search(r"<<'CSV'\n(.*?)\nCSV\n", guide, re.S)[1]
+        result = self.call(rows, header="")
+        self.assertEqual(3, result["paired"]["units"])
+        self.assertEqual(.02, result["paired"]["mean_delta"])
+        self.assertEqual([-.16, .09], result["all_units_delta_bounds"])
+
     def call(self, rows, kind="rate", code=0, header=HEADER):
         p = subprocess.run([sys.executable, "-I", "-B", str(PROGRAM), kind],
                            input=header + rows, text=True, capture_output=True, timeout=5)
