@@ -27,8 +27,8 @@ answer the review question and cite evidence near claims or table cells.
 
 For a LaTeX deliverable, consult
 [project conventions](../paper-writing/references/latex-project-conventions.md).
-For a full review using the bundled ledger layout, run
-`scripts/audit_review.py <review-project>` from this skill's directory to
-check citations, placeholders, and ledger completeness; this is a structural
-check, not verification of source truth. Build and inspect the requested PDF,
-then report its path, retrieval cutoff, and material evidence gaps.
+For a full LaTeX review with the bundled layout, run
+`python3 scripts/audit_review.py <review-project> --require-ledger` from this
+skill's directory. Resolve missing citation keys, invalid rows and placeholders.
+Check the actual passages against each claim even when every key is covered.
+Build and inspect a requested PDF. Report the retrieval cutoff and evidence gaps.

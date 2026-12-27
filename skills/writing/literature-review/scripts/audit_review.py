@@ -11,8 +11,8 @@ from pathlib import Path
 
 
 CITATION_RE = re.compile(
-    r"\\(?:cite|citep|citet|citealp|citeauthor|citeyear|parencite|textcite)"
-    r"(?:\[[^\]]*\]){0,2}\{([^}]*)\}"
+    r"\\(?:cite|citep|citet|citealp|citeauthor|citeyear|parencite|textcite|autocite|footcite)"
+    r"\*?\s*(?:\[[^\]]*\]\s*){0,2}\{([^}]*)\}"
 )
 BIB_KEY_RE = re.compile(r"(?m)^@\w+\s*\{\s*([^,\s]+)\s*,")
 PLACEHOLDER_RE = re.compile(
@@ -46,7 +46,7 @@ def project_files(root: Path, suffix: str) -> list[Path]:
     return sorted(
         path
         for path in root.rglob(f"*{suffix}")
-        if "build" not in path.parts and ".git" not in path.parts
+        if not {"build", ".git"}.intersection(path.relative_to(root).parts) and path.is_file()
     )
 
 
@@ -57,10 +57,52 @@ def find_ledger(root: Path, explicit: Path | None) -> Path | None:
     return next((path for path in candidates if path.exists()), None)
 
 
+def read_ledger(path: Path, bib_keys: set[str], errors: list[str]) -> tuple[int, set[str]]:
+    """Count only well-formed rows. A source may support multiple claims."""
+    covered: set[str] = set()
+    count = 0
+    with path.open(newline="", encoding="utf-8-sig") as stream:
+        reader = csv.DictReader(stream, strict=True)
+        headers = reader.fieldnames or []
+        missing = sorted(REQUIRED_LEDGER_FIELDS.difference(headers))
+        if missing:
+            errors.append("source ledger missing columns: " + ", ".join(missing))
+        duplicates = len(headers) != len(set(headers))
+        if duplicates:
+            errors.append("duplicate source ledger columns")
+        if missing or duplicates:
+            return 0, covered
+
+        for row in reader:
+            count += 1
+            where = f"{path.name}:{reader.line_num}"
+            if None in row or None in row.values():
+                errors.append(f"{where} wrong number of CSV fields")
+                continue
+            values = {name: row[name].strip() for name in REQUIRED_LEDGER_FIELDS}
+            empty = sorted(
+                k for k, v in values.items()
+                if not v or v.upper() in {"TODO", "TBD", "?", "-"}
+            )
+            if empty:
+                errors.append(f"{where} missing values: {', '.join(empty)}")
+            state = values["disclosure_status"]
+            if state and state not in VALID_DISCLOSURE_STATES:
+                errors.append(f"{where} invalid disclosure_status: {state}")
+            key = values["bib_key"]
+            if key and key not in bib_keys:
+                errors.append(f"{where} unknown bib_key: {key}")
+            if not empty and state in VALID_DISCLOSURE_STATES and key in bib_keys:
+                covered.add(key)
+    return count, covered
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("project", type=Path, help="Literature-review project root")
     parser.add_argument("--ledger", type=Path, help="Optional source-ledger CSV path")
+    parser.add_argument("--require-ledger", action="store_true",
+                        help="Require a source ledger and recognized citations for a full review")
     args = parser.parse_args()
 
     root = args.project.resolve()
@@ -88,6 +130,8 @@ def main() -> int:
     for path in bib_files:
         bib_keys.update(BIB_KEY_RE.findall(path.read_text(encoding="utf-8")))
 
+    if args.require_ledger and not citation_keys:
+        errors.append("full review has no recognized citation keys")
     missing_bib = sorted(citation_keys - bib_keys)
     uncited_bib = sorted(bib_keys - citation_keys)
     if missing_bib:
@@ -99,42 +143,24 @@ def main() -> int:
 
     ledger_path = find_ledger(root, args.ledger)
     ledger_rows = 0
+    covered: set[str] = set()
     if ledger_path is None:
-        warnings.append("source ledger not found")
+        (errors if args.require_ledger else warnings).append("source ledger not found")
     else:
-        with ledger_path.open(newline="", encoding="utf-8") as stream:
-            reader = csv.DictReader(stream)
-            headers = set(reader.fieldnames or [])
-            missing_headers = sorted(REQUIRED_LEDGER_FIELDS - headers)
-            if missing_headers:
-                errors.append(
-                    "source ledger missing columns: " + ", ".join(missing_headers)
-                )
-            for row_number, row in enumerate(reader, start=2):
-                ledger_rows += 1
-                missing_values = sorted(
-                    field for field in REQUIRED_LEDGER_FIELDS if not row.get(field, "").strip()
-                )
-                if missing_values:
-                    errors.append(
-                        f"{ledger_path.name}:{row_number} missing values: "
-                        + ", ".join(missing_values)
-                    )
-                state = row.get("disclosure_status", "").strip()
-                if state and state not in VALID_DISCLOSURE_STATES:
-                    errors.append(
-                        f"{ledger_path.name}:{row_number} invalid disclosure_status: {state}"
-                    )
-                bib_key = row.get("bib_key", "").strip()
-                if bib_key and bib_key not in bib_keys:
-                    errors.append(
-                        f"{ledger_path.name}:{row_number} unknown bib_key: {bib_key}"
-                    )
+        try:
+            ledger_rows, covered = read_ledger(ledger_path, bib_keys, errors)
+        except (OSError, UnicodeError, csv.Error) as exc:
+            errors.append(f"cannot read source ledger {ledger_path}: {exc}")
+    if ledger_path is not None or args.require_ledger:
+        uncovered = sorted(citation_keys - covered)
+        if uncovered:
+            errors.append("citation keys missing from valid ledger rows: " + ", ".join(uncovered))
 
     print(f"TeX files: {len(tex_files)}")
     print(f"Citations: {len(citation_keys)}")
     print(f"Bibliography entries: {len(bib_keys)}")
     print(f"Ledger rows: {ledger_rows}")
+    print(f"Covered citation keys: {len(citation_keys & covered)}/{len(citation_keys)}")
     for warning in warnings:
         print(f"WARNING: {warning}")
     for error in errors:

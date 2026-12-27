@@ -93,3 +93,20 @@ primary sources and every in-scope unit has either evidence or an explicit
 gap. This is a saturation rule, not proof that no source exists.
 
 For a living review, preserve the ledger and record the next search date.
+
+## LaTeX coverage check
+
+For a full review, run `python3 scripts/audit_review.py PROJECT --require-ledger`
+from the installed skill. It looks in `PROJECT/research/source-ledger.csv`,
+then `PROJECT/source-ledger.csv`. Use `--ledger PATH` to select another CSV.
+A draft without a ledger gets a warning when the full-review flag is omitted.
+An explicit missing file always fails. When a ledger is present, every cited
+key needs a valid row with its source, claim, evidence location and disclosure
+state. Multiple claims may share a key. Uncited bibliography entries produce
+warnings. A full review with no recognized citations needs manual investigation.
+
+The offline scan recognizes literal keys in common LaTeX citation commands.
+It does not expand macros or parse all TeX syntax. Inspect custom commands,
+generated text and verbatim examples manually. Coverage is per citation key.
+A valid row cannot establish that every claim attributed to the same source
+is supported. Use the claim-evidence matrix and inspect the original passage.
