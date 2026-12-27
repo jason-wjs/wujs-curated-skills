@@ -20,6 +20,16 @@ unreleased changes on main are not installed capabilities. In particular,
 v3-to-v4 migration changes state/protocol compatibility. Do not upgrade,
 restart the daemon, or reset queues as a routine troubleshooting shortcut.
 
+## After a disconnect
+
+Reconcile the original submission on the intended daemon. Match the queue
+ID, group, working directory, submission time and relevant outputs. A queued
+task can have no PID. For a running task compare PID and start time. A lost
+acknowledgement, missing ID or similar process name cannot settle whether
+the original still exists. If uncertain, inspect read-only and report the
+missing evidence. Leave other jobs alone. Retry only within scope after
+ruling out duplicate work and checking for partial effects.
+
 ## Submission and control
 
 - Select explicit task IDs or a dedicated group. Scope parallelism, pause,

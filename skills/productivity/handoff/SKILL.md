@@ -1,23 +1,27 @@
 ---
 name: handoff
-description: "Use when preparing another session or agent to continue work in progress."
+description: "Use when preparing another session, machine or agent to continue ongoing work, or recovering the state from a handoff."
 ---
 
 # Handoff
 
-Give a paste-ready continuation note with the goal, decisions, existing
-authorization and exclusions, verified state, open questions and next action.
-Include failed attempts only if they prevent duplicate work. Reference specs,
-commits and diffs. Omit credentials and private transcripts.
+For a short catch-up, give the goal, latest verified change, unresolved
+blocker and next check. For another agent, add decisions, granted authority,
+exclusions, failed approaches worth skipping and how to verify completion.
+Keep essential text in chat. A local file helps across hosts only if shared.
+Omit credentials and private transcripts.
 
-For a machine change, identify source and target, checkout or worktree,
-revision and uncommitted work. For long jobs include the host, queue, job ID,
-last observation with time zone, and artifact or checkpoint location when
-known. Label stale or unknown state. Verify the host, live queue or process,
-and artifacts before resuming. Avoid duplicate submissions.
+For a machine or checkout change, identify source and destination, repository,
+worktree, branch, **commit**, uncommitted changes and actual entry point.
+Recheck these on the destination before execution. A matching branch or script
+name alone can select the wrong project.
 
-Use chat unless a file is in scope. For a file, follow the requested location
-and return its path. A local temporary path is suitable only for a same-host
-handoff. Across hosts, include the essential text inline unless a shared
-destination is confirmed. Preparing a handoff does not transfer files or
-authorize starting work on the other host.
+For a long job record the host, queue and job ID, PID with start time, logs
+and artifact paths, and the last verified time with zone, as available.
+Mark unknowns. A disconnected client, an agent limit and a failed job are
+different events. Reconcile pending work, process identity and outputs
+read-only before resuming. If the original may still run, do not resubmit or
+touch lookalike processes. Include the next check and any stop condition.
+
+A handoff alone authorizes no transfer, restart or deployment. Preserve
+existing authorization when the user has requested continuation.

@@ -25,11 +25,14 @@ Trace whether a defense serves a real input boundary or reachable failure.
 Keep necessary validation and recovery. Style preferences and generic code
 smells alone are not actionable findings; omit issues already enforced by tools.
 
-Use separate reviewers only when available, authorized, and useful for the
-scope. Otherwise review locally. Consolidate duplicate findings and rank by
-impact regardless of review axis.
+For a risky change, use an independent review only when requested or
+authorized and available. Supply the original brief, baseline, constraints
+and complete affected diff. Keep the first assessment independent of your
+conclusions. A different model family can test a disputed assumption when
+the user allows it. Otherwise check the strongest counterexample locally.
 
-Report actionable findings with file/line, triggering conditions, consequence,
-and a suggested direction. Separate uncertainty from confirmed defects. If
-none are found, say so and mention material verification limits. A review
-request does not itself authorize implementing fixes or posting comments.
+Reproduce or trace each finding. Rank by impact, merge duplicates and
+separate confirmed defects from open questions. Include file/line, trigger,
+consequence and the smallest correction or check. Recheck specific findings
+after changes. Reviewer agreement alone is not evidence. If clear, report
+material verification limits. Review alone grants no edits or posting.

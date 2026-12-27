@@ -35,7 +35,7 @@ This approach follows OpenAI’s
 - **[bootstrap-shared-server](./skills/engineering/bootstrap-shared-server/SKILL.md)** — Use when explicitly preparing, auditing, or repairing a per-user development environment on an SSH-accessible shared Linux cluster.
 - **[code-review](./skills/engineering/code-review/SKILL.md)** — Use when reviewing a PR, branch, commit range, or uncommitted changes for actionable defects and requirement gaps.
 - **[codebase-design](./skills/engineering/codebase-design/SKILL.md)** — Use when choosing a module interface or examining coupling and testability.
-- **[deslop](./skills/engineering/deslop/SKILL.md)** — Use when simplifying a diff with unnecessary defensive branches, fallback behavior, or abstraction.
+- **[deslop](./skills/engineering/deslop/SKILL.md)** — Use when simplifying a diff or checking whether defensive branches, unused code or fallbacks can safely be removed.
 - **[diagnosing-bugs](./skills/engineering/diagnosing-bugs/SKILL.md)** — Use when investigating a hard-to-reproduce bug, an unclear root cause, or a performance regression.
 - **[domain-modeling](./skills/engineering/domain-modeling/SKILL.md)** — Use when resolving domain terminology or documenting a consequential architecture decision.
 - **[grill-with-docs](./skills/engineering/grill-with-docs/SKILL.md)** — Use when interviewing about a plan while recording domain terms and consequential decisions.
@@ -50,7 +50,7 @@ This approach follows OpenAI’s
 
 - **[grill-me](./skills/productivity/grill-me/SKILL.md)** — Use when the user explicitly asks for an interview to challenge a plan without creating project documents.
 - **[grilling](./skills/productivity/grilling/SKILL.md)** — Use when the user wants their plan or assumptions challenged through an interview.
-- **[handoff](./skills/productivity/handoff/SKILL.md)** — Use when preparing another session or agent to continue work in progress.
+- **[handoff](./skills/productivity/handoff/SKILL.md)** — Use when preparing another session, machine or agent to continue ongoing work, or recovering the state from a handoff.
 - **[teach](./skills/productivity/teach/SKILL.md)** — Use when creating or continuing a multi-session learning workspace with lessons and learning records.
 - **[write-a-skill](./skills/productivity/write-a-skill/SKILL.md)** — Use when creating or revising a reusable agent skill.
 

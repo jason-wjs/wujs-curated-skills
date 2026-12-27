@@ -40,5 +40,12 @@ skill would load unnecessary material, stop prematurely, or expand the task.
 Check linked resources and run changed scripts with safe fixtures. For install
 layout or manifest changes, run `bash scripts/test-install.sh`.
 
-Use actual failures to refine the skill. Do not claim behavioral effectiveness
-from formatting checks alone. See [GLOSSARY.md](GLOSSARY.md) for local terms.
+For an uncertain addition or a model upgrade, replay the same request in
+fresh contexts without the skill, with the current version, and with the
+proposed change or a one-line prompt. Check a nearby non-match and a fresh
+example. Compare concrete errors, side effects and files read. Structural
+checks alone cannot establish usefulness. Keep private cases out of Git.
+
+Before a merge or retirement, trace callers, profiles and explicit prompts.
+Preserve attribution and a migration or rollback path. Low usage alone
+says little about rare, consequential operations. See the [glossary](GLOSSARY.md).
