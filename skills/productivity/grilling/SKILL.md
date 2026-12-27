@@ -15,6 +15,9 @@ questions when that reduces interruption. Do not ask the user to decide routine
 implementation details supported by existing context.
 
 Stop interviewing when remaining uncertainty would not materially change the
-next step. Summarize the resulting decisions and open risks. An interview-only
-request ends there; if the user already authorized implementation, continue
-within that scope without requiring another ceremonial confirmation.
+next step. Summarize decisions and open risks in chat. For disputed terms, use
+a concrete counterexample. If the user wants terms or decisions recorded,
+follow `domain-modeling` and the project's existing documentation scope.
+
+An interview-only request ends with the discussion. If implementation is
+already authorized, continue within that scope without another confirmation.

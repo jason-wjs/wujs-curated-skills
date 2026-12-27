@@ -18,5 +18,6 @@ style. Avoid role-playing preambles, jargon, elaborate templates, and invented
 permissions or facts. Clarify a missing detail only when it materially changes
 the prompt; otherwise preserve the uncertainty or state a brief assumption.
 
-Return the rewritten prompt, with alternatives or explanation only when useful
-or requested. Do not impose a multi-question interview on a simple rewrite.
+Keep questions as questions. "Can we publish?" must leave the decision
+open. "Publish after checking" would grant authority the user never gave.
+For a rewrite alone return only the revised prompt.

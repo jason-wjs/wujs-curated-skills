@@ -38,8 +38,6 @@ This approach follows OpenAI’s
 - **[deslop](./skills/engineering/deslop/SKILL.md)** — Use when simplifying a diff or checking whether defensive branches, unused code or fallbacks can safely be removed.
 - **[diagnosing-bugs](./skills/engineering/diagnosing-bugs/SKILL.md)** — Use when investigating a hard-to-reproduce bug, an unclear root cause, or a performance regression.
 - **[domain-modeling](./skills/engineering/domain-modeling/SKILL.md)** — Use when resolving domain terminology or documenting a consequential architecture decision.
-- **[grill-with-docs](./skills/engineering/grill-with-docs/SKILL.md)** — Use when interviewing about a plan while recording domain terms and consequential decisions.
-- **[implement](./skills/engineering/implement/SKILL.md)** — Use when the user asks to implement an agreed spec or tickets.
 - **[improve-codebase-architecture](./skills/engineering/improve-codebase-architecture/SKILL.md)** — Use when assessing architectural friction or proposing a concrete refactor.
 - **[research](./skills/engineering/research/SKILL.md)** — Use when gathering source-backed technical findings into a reusable research note.
 - **[tdd](./skills/engineering/tdd/SKILL.md)** — Use when the user requests test-first development or a red-green-refactor workflow.
@@ -48,7 +46,6 @@ This approach follows OpenAI’s
 
 ### Productivity
 
-- **[grill-me](./skills/productivity/grill-me/SKILL.md)** — Use when the user explicitly asks for an interview to challenge a plan without creating project documents.
 - **[grilling](./skills/productivity/grilling/SKILL.md)** — Use when the user wants their plan or assumptions challenged through an interview.
 - **[handoff](./skills/productivity/handoff/SKILL.md)** — Use when preparing another session, machine or agent to continue ongoing work, or recovering the state from a handoff.
 - **[teach](./skills/productivity/teach/SKILL.md)** — Use when creating or continuing a multi-session learning workspace with lessons and learning records.
@@ -73,7 +70,6 @@ This approach follows OpenAI’s
 - **[presentation-making](./skills/writing/presentation-making/SKILL.md)** — Use when planning, drafting, revising, or reviewing presentation slides and speaker notes.
 - **[prompt-improving](./skills/writing/prompt-improving/SKILL.md)** — Use when the user asks to improve or clarify a prompt while preserving its intent and natural style.
 - **[rebuttal-writing](./skills/writing/rebuttal-writing/SKILL.md)** — Use when drafting reviewer responses, author-response letters, or point-by-point revision memos.
-- **[writing](./skills/writing/writing/SKILL.md)** — Use when a writing request spans genres or needs routing and no focused writing skill has already been selected.
 
 ## Repository Layout
 
@@ -111,7 +107,7 @@ bash scripts/install.sh --profile macbook --tool codex --tool cursor --cursor-sc
 bash scripts/install.sh --profile compute --dry-run
 ```
 
-Profiles manage 33, 31 and 9 skills respectively. They leave excluded skills
+Profiles manage 29, 27 and 9 skills respectively. They leave excluded skills
 and client settings alone. Inspect the actions, apply in an idle window
 without `--dry-run`, then use `--check`. Keep the rollback ID on that host.
 The full-catalog tool commands also remain available.

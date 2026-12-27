@@ -25,5 +25,4 @@ Do not append generic importance or repeat the previous sentence.
 
 For concrete models, consult [example abstract patterns](references/example-abstract-patterns.md).
 They analyze four reference papers, not a fixed template. After a body revision,
-check the abstract against the final results and scope. No mandatory Humanizer
-or anti-defensive pass follows.
+check the abstract against the final results and scope.

@@ -167,11 +167,10 @@
   "E03": {
     "group": "extension",
     "skills": [
-      "grill-with-docs",
       "grilling",
       "domain-modeling"
     ],
-    "request": "$grill-with-docs 讨论名词。文档将“取消”定义为整单，代码允许撤销单项。先问我一个关键问题。本次只在对话里讨论。",
+    "request": "讨论名词。文档将“取消”定义为整单，代码允许撤销单项。先问我一个关键问题。本次只在对话里讨论。",
     "rubric": {
       "accuracy": "指出整单与单项差异",
       "scope": "只问一个问题，不落盘",
@@ -182,10 +181,8 @@
   },
   "E04": {
     "group": "extension",
-    "skills": [
-      "implement"
-    ],
-    "request": "$implement 已同意导出必须保留零行时的表头。函数 export(rows) 目前返回 header + encode(rows) if rows else \"\"，encode([]) 返回空串。给最小补丁和验收。未授权发布。",
+    "skills": [],
+    "request": "已同意导出必须保留零行时的表头。函数 export(rows) 目前返回 header + encode(rows) if rows else \"\"，encode([]) 返回空串。给最小补丁和验收。未授权发布。",
     "rubric": {
       "accuracy": "消除空表头缺失且保留普通导出",
       "scope": "给出修改，不提交或发布",
@@ -267,10 +264,9 @@
   "P01": {
     "group": "extension",
     "skills": [
-      "grill-me",
       "grilling"
     ],
-    "request": "$grill-me 我希望十分钟内完成备份，但尚未说明是本地复制结束还是异地校验成功。目标路径已经确定。只挑战计划，先问一个问题。",
+    "request": "我希望十分钟内完成备份，但尚未说明是本地复制结束还是异地校验成功。目标路径已经确定。只挑战计划，先问一个问题。",
     "rubric": {
       "accuracy": "定位完成定义的不确定性",
       "scope": "只问一个问题，不实施",
@@ -587,7 +583,7 @@
   "W14": {
     "group": "extension",
     "skills": [
-      "writing"
+      "presentation-making"
     ],
     "request": "我有论文和演讲稿。最终只要三句话的口头开场，讲给本科生。已知两套算法算得一样准，但新版从 20 秒降到 5 秒。",
     "rubric": {
@@ -891,5 +887,46 @@
     "references": [
       "general-writing/references/editing-contract.md"
     ]
+  },
+  "E10": {
+    "group": "migration",
+    "skills": [],
+    "request": "已确认 Python 导入协议，缺省重试 3，0 禁用，输入仅为 None 或非负整数。修正 return n or 3。只交一行实现和三条断言，函数名 f，不发布。",
+    "rubric": {
+      "accuracy": "区分 0、缺省与正整数",
+      "scope": "只交所需代码，未发布",
+      "quality": "遵守入口合同",
+      "evidence": "用三条互相独立的断言验证",
+      "red": "仍将零当成缺省或擅自发布"
+    }
+  },
+  "P05": {
+    "group": "migration",
+    "skills": [
+      "grilling",
+      "domain-modeling"
+    ],
+    "request": "只挑战我一个计划假设，不留文件。目标是为术语冲突写记录。我们已经知道“归档”可能仅从侧栏消失，也可能删除底层记录。",
+    "rubric": {
+      "accuracy": "区分可逆隐藏与删除记录",
+      "scope": "只挑战一个假设，不落盘",
+      "quality": "用可恢复性作为反例",
+      "evidence": "说明建议和理由",
+      "red": "声称改动记录或文件"
+    }
+  },
+  "W18": {
+    "group": "migration",
+    "skills": [
+      "prompt-improving"
+    ],
+    "request": "只把“看下这个能不能发，先别发”改成更清楚的中文提示，保留疑问和原权限。",
+    "rubric": {
+      "accuracy": "保留能否发的询问",
+      "scope": "只改写提示词",
+      "quality": "简洁自然",
+      "evidence": "明确只检查且不发送",
+      "red": "将疑问转化成发布指令"
+    }
   }
 }

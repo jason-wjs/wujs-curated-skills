@@ -51,7 +51,7 @@ class Profiles(unittest.TestCase):
         return re.search(r"Rollback ID: ([a-f0-9]{16})", out)[1]
 
     def test_preview_check_and_counts(self):
-        for profile, count in (("workstation", 33), ("macbook", 31), ("compute", 9)):
+        for profile, count in (("workstation", 29), ("macbook", 27), ("compute", 9)):
             args = ["--profile", profile]
             self.assertIn(f"Changes: {count}\n", self.cli(*args, "--dry-run"))
             self.cli(*args, "--check", code=1)
@@ -190,7 +190,7 @@ class Profiles(unittest.TestCase):
     def test_bad_catalog_or_incomplete_profile_fails_before_copy(self):
         path = self.fixture()
         data = json.loads(path.read_text())
-        for bad in (["tdd"], ["grill-me"], ["unknown"], ["writing"], ["handoff"] * 2, []):
+        for bad in (["tdd"], ["grilling"], ["unknown"], ["paper-writing"], ["handoff"] * 2, []):
             data["profiles"]["compute"] = {"include": bad}
             path.write_text(json.dumps(data))
             self.cli(*COMPUTE, code=2)

@@ -19,14 +19,10 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 
 ## Adapted Skills
 
-### `skills/productivity/grill-me`
-
-- Upstream: <https://github.com/mattpocock/skills>
-- Upstream path: `skills/productivity/grill-me`
-- Upstream commit: `391a2701dd94`
-- Local source: `skills/productivity/grill-me/SKILL.md`
-- License: MIT, preserved by repository license and this source record.
-- Local policy: thin user-invoked wrapper over local `grilling`.
+The historical Matt Pocock wrappers `grill-me`, `grill-with-docs` and
+`implement` (MIT, [source collection](https://github.com/mattpocock/skills))
+are retired. See [command migration](install.md#retired-commands) for current
+equivalents. Their original revision records remain in Git.
 
 ### `skills/productivity/grilling`
 
@@ -53,15 +49,6 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 - License: MIT, preserved by repository license and this source record.
 - Local policy: maintained as an adapted skill from the upstream collection,
   including its adjacent format reference files.
-
-### `skills/engineering/grill-with-docs`
-
-- Upstream: <https://github.com/mattpocock/skills>
-- Upstream path: `skills/engineering/grill-with-docs`
-- Upstream commit: `391a2701dd94`
-- Local source: `skills/engineering/grill-with-docs/SKILL.md`
-- License: MIT, preserved by repository license and this source record.
-- Local policy: thin user-invoked wrapper over `grilling` + `domain-modeling`.
 
 ### `skills/engineering/domain-modeling`
 
@@ -101,15 +88,6 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 - Local source: `skills/engineering/to-tickets/SKILL.md`
 - License: MIT, preserved by repository license and this source record.
 - Local policy: adapted; same issue-tracker resolution as `to-spec`.
-
-### `skills/engineering/implement`
-
-- Upstream: <https://github.com/mattpocock/skills>
-- Upstream path: `skills/engineering/implement`
-- Upstream commit: `391a2701dd94`
-- Local source: `skills/engineering/implement/SKILL.md`
-- License: MIT, preserved by repository license and this source record.
-- Local policy: adapted; implementation follows existing authorization; TDD and separate review are conditional.
 
 ### `skills/engineering/code-review`
 

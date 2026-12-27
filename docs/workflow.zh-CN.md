@@ -55,7 +55,7 @@
 
 - **工作站**用 `workstation` 管理全套。**Mac** 用 `macbook`，保留整套写作技能，跳过共享服务器初始化和教学工作区。**计算节点**用 `compute` 管理九项，集中在工程、交接、队列和传输。配置清单见 [manifest.json](../manifest.json)。
 - 核对目标端的仓库版本、未提交改动、任务身份和产物。临时路径通常只在原主机有效。准备交接本身不授权同步文件或重新提交任务。
-- 技能存在于磁盘、列在客户端目录、出现在新会话中、实际被读取是四件事。部分客户端只提供名字和路径。七个保留命令 `bootstrap-shared-server`、`grill-me`、`grill-with-docs`、`implement`、`improve-codebase-architecture`、`to-spec`、`to-tickets` 仅供点名。客户端可能另外禁用个人技能。
+- 技能存在于磁盘、列在客户端目录、出现在新会话中、实际被读取是四件事。部分客户端只提供名字和路径。五个保留命令 `bootstrap-shared-server`、`remote-probe`、`improve-codebase-architecture`、`to-spec`、`to-tickets` 仅供点名。客户端可能另外禁用个人技能。
 - 若点名没有加载，先确认该机已安装且允许使用。对明确希望使用的入口，可在请求里附上当前机器的 `SKILL.md` 位置，要求从该目录解析引用。不要为此改全局开关、重复安装或重启正在工作的客户端。
 - 个人目录有活动会话时保留现状，在临时环境演练。空闲后按[安装与恢复](install.md)预览，确认没有未知差异，再切换。用新会话检验实际调用。
 

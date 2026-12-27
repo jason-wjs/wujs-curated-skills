@@ -38,7 +38,6 @@ only the citation section of the entrypoint.
 - **[presentation-making](./presentation-making/SKILL.md)** — Use when planning, drafting, revising, or reviewing presentation slides and speaker notes.
 - **[prompt-improving](./prompt-improving/SKILL.md)** — Use when the user asks to improve or clarify a prompt while preserving its intent and natural style.
 - **[rebuttal-writing](./rebuttal-writing/SKILL.md)** — Use when drafting reviewer responses, author-response letters, or point-by-point revision memos.
-- **[writing](./writing/SKILL.md)** — Use when a writing request spans genres or needs routing and no focused writing skill has already been selected.
 
 ## Examples and human companions
 

@@ -5,7 +5,14 @@ Linux and macOS. [manifest.json](../manifest.json) lists the complete packages,
 retired names and host selections. A profile is a set of packages to manage.
 It never removes excluded entries or changes a client's enablement settings.
 
-## Migrating writing commands
+## Retired commands
+
+| Old command | How to request the same result |
+| --- | --- |
+| `$grill-me` | Use `$grilling` for the interview. Keep the decisions in chat. |
+| `$grill-with-docs` | Use `$grilling` and specify the glossary or decision record to update with `$domain-modeling`. |
+| `$implement` | Supply the agreed spec, boundaries and acceptance criteria directly. Add `$tdd` only for test-first work. |
+| `$writing` | Name the requested output directly, e.g. `$presentation-making` for a talk based on a paper. |
 
 The former style commands `academic-voice`, `anti-defensive-writing`,
 `better-usage`, `humanizer`, `non-autoregressive-writing-pass` and
@@ -21,8 +28,8 @@ Use the same options with `--check` to verify a completed migration.
 
 | Profile | Selection | Typical use |
 | --- | --- | --- |
-| `workstation` | All 33 | Development, coordination and writing |
-| `macbook` | 31, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
+| `workstation` | All 29 | Development, coordination and writing |
+| `macbook` | 27, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
 | `compute` | 9 named entries | Diagnosis, design, review, tests, cleanup, handoff, queue, transfers and explicit server preparation |
 
 Profiles default to Codex user scope. Without a profile, specify at least one
