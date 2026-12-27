@@ -43,6 +43,20 @@ class Comparison(unittest.TestCase):
         self.assertEqual(0, result["paired"]["mean_delta"])
         self.assertEqual([0, 0], result["all_units_delta_bounds"])
 
+    def test_cancellation_is_independent_of_row_order(self):
+        units = ["a,0,1", "b,0,1e-30", "c,1,0", "d,1e-30,0"]
+        for order in (units, units[::-1], sorted(units, key=lambda s: s[2:])):
+            result = self.call("\n".join(order))
+            self.assertEqual(0, result["paired"]["mean_delta"])
+            self.assertEqual([0, 0], result["all_units_delta_bounds"])
+
+    def test_malformed_or_unrepresentable_numbers_cannot_silently_become_results(self):
+        for value in ("0_1", "1_", "_0", "1e-400", "1e300000"):
+            with self.subTest(value=value):
+                self.call(f"private-id,0,{value}", code=2)
+        self.call("private-id,0,1e400", "latency-ms", code=2)
+        self.call("private-id,0,5e-324\nother,0,0\nlast,0,0\n", code=2)
+
     def test_unobserved_both_sides_is_still_an_eligible_unit(self):
         result = self.call("a,1,0\nb,,\n")
         self.assertEqual(2, result["units"])
@@ -67,6 +81,17 @@ class Comparison(unittest.TestCase):
         self.assertNotIn("all_units_delta_bounds", result)
         edge = "".join(f"{i},{int(i > 18)},\n" for i in range(20))
         self.assertEqual(0, self.call(edge, "latency-ms")["baseline"]["observed_p95_nearest_rank"])
+
+    def test_identical_segment_percentiles_allow_different_pooled_results(self):
+        def p95(values):
+            rows = "".join(f"{i},{x},\n" for i, x in enumerate(values))
+            return self.call(rows, "latency-ms")["baseline"]["observed_p95_nearest_rank"]
+        first = [4] * 200
+        low = [4] * 569 + [16] * 31
+        high = [16] * 570 + [32] * 30
+        self.assertEqual((4, 16, 16), tuple(map(p95, (first, low, high))))
+        self.assertEqual(4, p95(first + low))
+        self.assertEqual(16, p95(first + high))
 
     def test_bad_inputs_rejected_without_echoing_data(self):
         for rows in ("", "private-id,0,1\nprivate-id,1,1", "a,1,2", "a,1,-.5", "a,NaN,0",

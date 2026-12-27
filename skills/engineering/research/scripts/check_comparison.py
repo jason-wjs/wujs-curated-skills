@@ -3,27 +3,43 @@
 import argparse
 import csv
 from decimal import Decimal, DecimalException
+from fractions import Fraction
 import json
+import math
 import sys
 
 
+def as_number(value):
+    result = float(value)
+    if not math.isfinite(result) or (result == 0 and value != 0):
+        raise ValueError("number outside output range")
+    return result
+
+
 def number(cell, rate):
-    if not cell.strip():
+    cell = cell.strip()
+    if not cell:
         return None
+    # Decimal accepts Python digit separators, even in malformed CSV numbers.
+    if not cell.isascii() or "_" in cell:
+        raise ValueError("invalid numeric cell")
     value = Decimal(cell)
     if not value.is_finite() or value < 0 or (rate and value > 1):
         raise ValueError("out of range")
-    return value
+    as_number(value)
+    # Form exact differences before aggregation, even across disparate scales.
+    return Fraction(value)
 
 
 def mean(values):
-    return sum(values, Decimal(0)) / len(values) if values else None
+    return sum(values, Fraction(0)) / len(values) if values else None
 
 
 def summarize(values, rate):
-    seen = sorted(v for v in values if v is not None)
+    seen = [v for v in values if v is not None]
     result = {"observed": len(seen), "missing": len(values) - len(seen), "mean": mean(seen)}
     if not rate:
+        seen.sort()
         # One-based rank ceil(0.95 * n), converted to a zero-based index.
         result["observed_p95_nearest_rank"] = seen[(95 * len(seen) - 1) // 100] if seen else None
     return result
@@ -61,7 +77,7 @@ def main():
     args = parser.parse_args()
     try:
         data = compare(sys.stdin, args.metric == "rate")
-        print(json.dumps(data, default=float, allow_nan=False, separators=(",", ":")))
+        print(json.dumps(data, default=as_number, allow_nan=False, separators=(",", ":")))
     except (ValueError, DecimalException, OverflowError, csv.Error):
         parser.error("expected unit,baseline,candidate with unique IDs and valid values or empty cells")
 

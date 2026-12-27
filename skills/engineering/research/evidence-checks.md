@@ -38,6 +38,11 @@ take at most 16 ms. The 760th ordered frame of the combined 800 cannot exceed
 16 ms. Its exact value remains unknown. Check the percentile definition,
 raw samples and timing boundary before reporting a number.
 
+For example, keep all 200 first-segment frames at 4 ms. In the second
+segment, either 569 frames at 4 ms and 31 at 16 ms, or 570 frames at 16 ms
+and 30 at 32 ms, give the same segment p95 of 16 ms. The pooled p95s are
+4 ms and 16 ms respectively.
+
 ## Optional local arithmetic
 
 Use [check_comparison.py](scripts/check_comparison.py) on an authorized,
@@ -64,6 +69,9 @@ CSV
   observations can bias the result.
 - Means by arm use observed cells. The paired mean delta uses complete
   rows only and is null without any pair. Malformed input exits 2.
+  Use decimal values or scientific notation without digit separators.
+  Sums and differences use exact fractions. JSON numbers are rounded to
+  floating point. Values that overflow or underflow to zero are rejected.
   The script reads stdin and emits only aggregate JSON. It cannot validate
   identifiers, equal exposure, independence or the acquisition protocol
   beyond checking the supplied schema and unique, nonempty unit labels.
