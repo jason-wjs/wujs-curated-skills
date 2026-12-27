@@ -94,11 +94,13 @@ the version installed on this host. A clean export of that commit suffices.
 The installer compares the complete package to that baseline, including
 extra files and empty directories. An unrecognized package or bridge stops
 the whole plan. Inspect and preserve local changes before retrying. Never
-use a copy of an unknown destination as its own baseline.
+use a copy of an unknown destination as its own baseline. An identical
+unmanaged package remains unmanaged even if another package changes. Keep
+the export available for the next update.
 
 ```bash
 previous="$(mktemp -d)"
-git archive 4f1b4eab993b164b7a768ccf4e15bc34ba774dcb -- manifest.json skills adapters | tar -x -C "$previous"
+git archive 7f341d2eff8cace3804f12ade25db2aba8711137 -- manifest.json skills adapters | tar -x -C "$previous"
 bash scripts/install.sh --profile macbook --baseline "$previous" --dry-run
 bash scripts/install.sh --profile macbook --baseline "$previous"
 bash scripts/install.sh --profile macbook --check
@@ -133,6 +135,12 @@ It refuses drift, including mode changes after deployment. A successful
 reversal with changes also records a backup. Repeating the original rollback
 is a no-op once the original content has been restored.
 
+Use the release that produced the ID. The current installer checks names
+against its own active and retired catalog. A backup from an older journal
+can restore files without proving they were managed. Those copies need a
+trusted baseline before a future change. New records preserve the previous
+management status of each restored package.
+
 Staging precedes replacement. The installer attempts to undo a partial
 failure and leaves concurrent edits in place when detected. There is no
 single atomic switch across packages. After an interruption, inspect the
@@ -156,10 +164,12 @@ running processes, file ownership, open handles, or external settings.
   a profile. Omit it for regular upgrades. Excluding a skill from a profile
   never requests removal. Preview first. A matching receipt or a trusted
   `--baseline` listing the retired package and containing its complete
-  original tree is required. A same-named directory, a local edit, a linked
-  copy or a missing baseline entry without a matching receipt blocks the
-  transaction. Preserve unknown copies for manual review. Never synthesize a
-  baseline from the destination. The installer backs up verified removals.
+  original tree is required for copies. Unrecognized content or local edits
+  block the transaction. For a retired symlink, the exact link target must
+  match the installation receipt, even if the target no longer exists.
+  Only the link is removed. The destination is untouched. Preserve unknown
+  copies for manual review. Never synthesize a baseline from the destination.
+  The installer backs up verified removals.
 
 Run `bash scripts/test-install.sh` for disposable offline checks. When the
 local Codex CLI is available, run

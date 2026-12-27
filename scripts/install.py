@@ -180,6 +180,7 @@ class Change:
     expected: str | None
     symlink: bool = False
     preserve: bool = False
+    register: bool = True
 
 
 def warn_codex_duplicates(roots, destination, packages):
@@ -238,10 +239,15 @@ def plan(args, managed):
         else:
             new = None
         if old == new:
-            if new is not None:
-                managed[str(dst)] = new
+            # An unrelated write must not adopt existing unmanaged copies.
             continue
-        if src is None:
+        if src is None and dst.is_symlink():
+            # A development install may now be dangling. Only replace the
+            # link itself, and only if we installed this exact target.
+            if managed.get(str(dst)) != old:
+                conflicts.append(f"unrecognized retired symlink: {dst}")
+                continue
+        elif src is None:
             require(dst.is_dir() and not dst.is_symlink() and (dst / "SKILL.md").is_file(),
                     f"not a retired skill directory: {dst}")
             # A retired name may have been reused by another collection.
@@ -254,7 +260,7 @@ def plan(args, managed):
                 if prior is None or prior == dst or digest(prior) != old:
                     conflicts.append(f"unrecognized retired content: {dst} (check --baseline)")
                     continue
-        if dst.is_symlink():
+        elif dst.is_symlink():
             allowed = {src}
             if dst.name in ("bootstrap-shared-server", "obsidian-vault"):
                 allowed.add(REPO / "skills/personal" / dst.name)
@@ -300,8 +306,10 @@ def rollback(args):
     changes = []
     for i, item in enumerate(saved["changes"]):
         dst = Path(item["path"])
-        require((dst.parent in valid and dst.name in allowed) or dst in rules,
+        require(dst.parent in valid or dst in rules,
                 f"rollback target outside selected roots (check --project or CODEX_HOME): {dst}")
+        require(dst in rules or dst.name in allowed,
+                f"unknown rollback package (use the original release for this ID): {dst}")
         check_parents(dst.parent)
         actual = digest(dst, exact=True)
         if actual == item["before"]:
@@ -309,8 +317,11 @@ def rollback(args):
         interrupted = actual is None and not (folder / "complete").exists()
         require(actual == item["after"] or interrupted, f"changed since installation: {dst}")
         src = folder / str(i)
-        require(digest(src, exact=True) == item["before"], f"backup mismatch: {src}")
-        changes.append(Change(dst, src if item["before"] else None, actual, digest(src)))
+        content, exact = fingerprints(src)
+        require(exact == item["before"], f"backup mismatch: {src}")
+        # Older journals cannot prove ownership of the restored bytes.
+        changes.append(Change(dst, src if item["before"] else None, actual, content,
+                              register=item.get("managed_before") is True))
     return changes, cleanup
 
 
@@ -365,8 +376,11 @@ def apply(changes, managed, created):
             backup = folder / str(i)
             if change.before is not None:
                 copy_node(dst, backup)
-            require(digest(backup, exact=True) == change.before, f"backup mismatch: {dst}")
-            journal.append(dict(path=str(dst), before=change.before, after=digest(new, exact=True)))
+            content, exact = fingerprints(backup)
+            require(exact == change.before, f"backup mismatch: {dst}")
+            owned = content is not None and managed.get(str(dst)) == content
+            journal.append(dict(path=str(dst), before=change.before, after=digest(new, exact=True),
+                                managed_before=owned))
             staged.append(new)
         write_json(folder / "plan.json", dict(changes=journal, created=sorted(map(str, created))))
         write_json(folder / "seal.json", dict(digest=digest(folder / "plan.json"), count=len(journal)))
@@ -383,6 +397,7 @@ def apply(changes, managed, created):
                 require(digest(old, exact=True) == change.before, f"changed while moving: {dst}")
                 if change.expected is not None:
                     os.rename(new, dst)
+                if change.expected is not None and change.register:
                     managed[str(dst)] = change.expected
                 else:
                     managed.pop(str(dst), None)

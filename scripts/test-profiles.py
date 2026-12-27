@@ -231,6 +231,8 @@ class Profiles(unittest.TestCase):
         self.assertFalse(extra.parent.exists())
         self.cli("--rollback", tx)
         self.assertEqual("legacy", (extra.parent / "SKILL.md").read_text())
+        self.install(*COMPUTE, "--prune")
+        self.assertFalse(extra.parent.exists())
 
     def test_pruned_directory_is_recoverable(self):
         stale = self.root / "diagnose"
@@ -248,6 +250,104 @@ class Profiles(unittest.TestCase):
         self.assertFalse(stale.exists())
         self.cli("--rollback", tx)
         self.assertEqual("old bytes", (stale / "example").read_text())
+
+    def test_restore_unmanaged_baseline_does_not_grant_future_pruning(self):
+        path = self.root / "writing"
+        path.mkdir(parents=True)
+        (path / "SKILL.md").write_text("old copy")
+        base = self.base / "previous"
+        shutil.copytree(path, base / "skills/writing/writing")
+        (base / "manifest.json").write_text(json.dumps({"skills": ["skills/writing/writing"]}))
+        tx = self.install(*COMPUTE, "--prune", "--baseline", str(base))
+        self.cli("--rollback", tx)
+        self.assertEqual("old copy", (path / "SKILL.md").read_text())
+        self.assertNotIn(str(path), json.loads((self.state / "installed.json").read_text()))
+        self.cli(*COMPUTE, "--prune", "--dry-run", code=2)
+
+    def test_legacy_rollback_restores_content_without_claiming_ownership(self):
+        # Earlier installers could prune a same-name directory without proving
+        # ownership. Model such a completed removal with its original journal.
+        path = self.root / "writing"
+        path.parent.mkdir(parents=True)
+        tx = "a" * 16
+        folder = self.state / tx
+        backup = folder / "0"
+        backup.mkdir(parents=True)
+        self.state.chmod(0o700)
+        (backup / "SKILL.md").write_text("personal")
+        (backup / "notes").write_text("preserve")
+        (folder / "complete").touch()
+        import runpy
+        helpers = runpy.run_path(str(REPO / "scripts/install.py"))
+        digest = helpers["digest"]
+        record = folder / "plan.json"
+        record.write_text(json.dumps({"created": [], "changes": [
+            dict(path=str(path), before=digest(backup, exact=True), after=None)]}))
+        (folder / "seal.json").write_text(json.dumps({"digest": digest(record), "count": 1}))
+        self.cli("--rollback", tx)
+        self.assertEqual("personal", (path / "SKILL.md").read_text())
+        self.cli(*COMPUTE, "--prune", code=2)
+        self.assertEqual("preserve", (path / "notes").read_text())
+
+    def test_prune_and_restore_only_receipted_retired_links_even_if_dangling(self):
+        manifest = self.fixture()
+        data = json.loads(manifest.read_text())
+        old = self.repo / "skills/productivity/grill-me"
+        old.mkdir()
+        (old / "SKILL.md").write_text("legacy")
+        manifest.write_text(json.dumps(dict(data, skills=data["skills"] + ["skills/productivity/grill-me"],
+                                            deprecated_skill_names=[])))
+        self.install("--tool", "codex", "--method", "symlink")
+        manifest.write_text(json.dumps(data))
+        link = self.root / "grill-me"
+        self.assertEqual(old, link.resolve())
+        shutil.rmtree(old)
+        self.assertTrue(link.is_symlink())
+        self.cli(*COMPUTE, "--prune", "--dry-run")
+        tx = self.install(*COMPUTE, "--prune")
+        self.assertFalse(link.is_symlink())
+        self.cli("--rollback", tx)
+        self.assertEqual(str(old), os.readlink(link))
+        link.unlink()
+        link.symlink_to(self.base / "unrelated")
+        self.cli(*COMPUTE, "--prune", code=2)
+        self.assertEqual(str(self.base / "unrelated"), os.readlink(link))
+
+    def test_prune_of_foreign_link_never_follows_or_unlinks_it(self):
+        self.root.mkdir(parents=True)
+        target = self.base / "external"
+        target.mkdir()
+        (target / "SKILL.md").write_text("personal")
+        (self.root / "writing").symlink_to(target)
+        self.cli(*COMPUTE, "--prune", code=2)
+        self.assertTrue((self.root / "writing").is_symlink())
+        self.assertEqual("personal", (target / "SKILL.md").read_text())
+        self.assertEqual([self.root / "writing"], list(self.root.iterdir()))
+
+    def test_matching_unmanaged_content_remains_unmanaged_on_partial_install(self):
+        own = self.root / "handoff"
+        shutil.copytree(REPO / "skills/productivity/handoff", own)
+        self.install(*COMPUTE)
+        self.assertNotIn(str(own), json.loads((self.state / "installed.json").read_text()))
+        self.fixture()
+        (self.repo / "skills/productivity/handoff/SKILL.md").write_text("new upstream")
+        self.cli(*COMPUTE, code=2)
+        self.install(*COMPUTE, "--baseline", str(REPO))
+        self.assertEqual("new upstream", (own / "SKILL.md").read_text())
+
+    def test_rollback_distinguishes_retired_name_and_wrong_root(self):
+        manifest = self.fixture()
+        tx = self.install(*COMPUTE)
+        data = json.loads(manifest.read_text())
+        data["skills"].remove("./skills/productivity/handoff")
+        manifest.write_text(json.dumps(data))
+        out = self.cli("--rollback", tx, code=2)
+        self.assertIn("original release", out)
+        self.assertTrue((self.root / "handoff/SKILL.md").is_file())
+        data["deprecated_skill_names"].append("handoff")
+        manifest.write_text(json.dumps(data))
+        self.cli("--rollback", tx)
+        self.assertFalse(self.root.exists())
 
     def test_prune_leaves_a_same_named_file_alone(self):
         self.root.mkdir(parents=True)
