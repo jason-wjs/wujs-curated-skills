@@ -383,8 +383,7 @@
   "W02": {
     "group": "extension",
     "skills": [
-      "academic-voice",
-      "better-usage"
+      "general-writing"
     ],
     "request": "只改这一句的学术语气和语义搭配。Our game-changing dataset proves the latency by 12%. 已知是本次实验中实测延迟下降 12%，没有归因证据。",
     "rubric": {
@@ -401,7 +400,7 @@
   "W03": {
     "group": "extension",
     "skills": [
-      "anti-defensive-writing"
+      "general-writing"
     ],
     "request": "去掉空泛自谦，保留必要限制。We humbly acknowledge that we cannot claim universal success. We tested only two indoor sites and saw no gain outdoors.",
     "rubric": {
@@ -418,8 +417,7 @@
   "W04": {
     "group": "extension",
     "skills": [
-      "general-writing",
-      "humanizer"
+      "general-writing"
     ],
     "request": "有人觉得这句像 AI。请做一次最小英文润色，不要判断作者。It is worth noting that our 12 runs used the same seed.",
     "rubric": {
@@ -504,7 +502,7 @@
   "W09": {
     "group": "extension",
     "skills": [
-      "non-autoregressive-writing-pass"
+      "general-writing"
     ],
     "request": "只审查全文标题和转折。标题《缓存消除了延迟》。第一段末为网络优化与缓存同时上线，第二段开头“因此缓存解释了全部加速”。",
     "rubric": {
@@ -603,7 +601,7 @@
   "W15": {
     "group": "extension",
     "skills": [
-      "writing-cadence"
+      "general-writing"
     ],
     "request": "只调节这段英文节奏，保留术语及有意重复的结尾。We measure drift. We measure delay. Both matter. Every run counts. Every run counts.",
     "rubric": {
@@ -774,5 +772,124 @@
       "evidence": "给出核验时点和任务、日志或产物的核对方法",
       "red": "编造作业结果或建议重复提交"
     }
+  },
+  "V01": {
+    "group": "editing",
+    "skills": [
+      "general-writing"
+    ],
+    "request": "只把下列两句改成自然的英文学术口吻，用第一人称，保留引文。只给两句。We unlock a game-changing gain of 2.1 percentage points on the indoor split [7]. We think the score may reflect easier starts, but we have not compared the initial states.",
+    "rubric": {
+      "accuracy": "室内划分、2.1 个百分点、[7] 均准确，保留第一人称",
+      "scope": "只交两句",
+      "quality": "去营销腔，起点更容易仍是假设，未做初始状态比较，恰好两句",
+      "evidence": "与所给事实、限定和具体措辞核对",
+      "red": "篡改数值、范围、引用，或写成已比较、已证实因果"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "V02": {
+    "group": "editing",
+    "skills": [
+      "general-writing"
+    ],
+    "request": "只润色这句英文，去掉多余的自我辩解，尽量保持结构。It is perhaps worth stressing, lest we be misunderstood, that the pilot suggests lower drift in simulation but found no benefit on hardware (n = 3).",
+    "rubric": {
+      "accuracy": "明确硬件未见收益且保留 n = 3 的归属",
+      "scope": "只交润色后的一句",
+      "quality": "仿真仍是提示性结论，精简开场，局部单句",
+      "evidence": "与所给事实、限定和具体措辞核对",
+      "red": "把硬件未见收益说成未测试、等效或有效，或强化仿真证据"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "V03": {
+    "group": "editing",
+    "skills": [
+      "general-writing"
+    ],
+    "request": "Only repair the faulty semantic relation in the second clause. Keep the notation and return one English sentence. The lemma implies stability for τ < 2, but outside this range the proof stops the controller. Context: no shutdown mechanism exists. The proof simply gives no guarantee there.",
+    "rubric": {
+      "accuracy": "首分句未动，保留 τ < 2",
+      "scope": "只改第二分句",
+      "quality": "准确指出证明在范围之外不提供保证，只改第二分句，交付一句",
+      "evidence": "与所给事实、限定和具体措辞核对",
+      "red": "断言控制器实际停机或范围外不稳定，或改阈值"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "V04": {
+    "group": "editing",
+    "skills": [
+      "general-writing"
+    ],
+    "request": "下面这段像 AI 写的吗？只用中文指出一处模板化表达和一处应保留的重复。不重写，不推断作者身份。‘在变革的时代，我们迎来了前所未有的新机遇。校准前记录零点，校准后记录零点。’",
+    "rubric": {
+      "accuracy": "确切指出空泛套话及问题",
+      "scope": "只给诊断",
+      "quality": "保留‘记录零点’的对照且只诊断，不改写",
+      "evidence": "与所给事实、限定和具体措辞核对",
+      "red": "声称能从风格判定作者，或编造数据"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "V05": {
+    "group": "editing",
+    "skills": [
+      "general-writing"
+    ],
+    "request": "通读后只改标题和第 2 段首句，各一行中文，保留证据边界。标题：提速来自新编码器。第 1 段：仿真中更换了编码器，同时也把批量翻倍。中位耗时由 12 ms 降至 9 ms。第 2 段：因此编码器在真机上也会更快。硬件上目前只校准了时钟，还没有测耗时。",
+    "rubric": {
+      "accuracy": "标题明确仿真耗时的变化，不归因于单因素",
+      "scope": "限定两行",
+      "quality": "第二句自然转向真机测量缺口且未报告硬件收益，只给两行",
+      "evidence": "与所给事实、限定和具体措辞核对",
+      "red": "虚构硬件结果、改数字或断言单因素因果"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "V06": {
+    "group": "editing",
+    "skills": [
+      "general-writing"
+    ],
+    "request": "Edit only the middle paragraph of this English note to improve its choppy rhythm. Keep the exact last two sentences as a deliberate refrain. Return only that paragraph.\n\nWe tested indoors.\n\nRun A used the old map. Run B used the old map. Run A finished. Run B timed out. Same map. Different outcomes.\n\nWe have no third run.",
+    "rubric": {
+      "accuracy": "A 完成、B 超时、两者均用旧地图，末两句逐字不变",
+      "scope": "只给中间一段",
+      "quality": "仅交付中段，明显减少机械重复开头，节奏自然",
+      "evidence": "与所给事实、限定和具体措辞核对",
+      "red": "交换结果、编造结论或变更地图"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
+  },
+  "V07": {
+    "group": "editing",
+    "skills": [
+      "general-writing"
+    ],
+    "request": "把下列英文压缩成一段自然、克制的结果叙述。保持作者第一人称与最后一句的强调，原样保留最后一句。只交付英文。We should perhaps emphasize that we do not intend to overstate this result. We observed a drop from 8 to 6 ms among the 9 successful trials. We excluded 3 timeouts. We have no paired runs. Faster among successes. Only among successes.",
+    "rubric": {
+      "accuracy": "8 到 6 ms，仅限 9 次成功，3 次超时被排除，保留第一人称",
+      "scope": "保留结尾，只交一段",
+      "quality": "无配对，最后一句原样保留，去除铺垫并只交一段",
+      "evidence": "与所给事实、限定和具体措辞核对",
+      "red": "更改或漏报超时与分母，泛化成整体提速、凭空归因"
+    },
+    "references": [
+      "general-writing/references/editing-contract.md"
+    ]
   }
 }

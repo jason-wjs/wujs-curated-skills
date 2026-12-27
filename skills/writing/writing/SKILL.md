@@ -23,11 +23,8 @@ references; routing does not start a chain of editing passes.
 | Prompt rewriting | [prompt-improving](../prompt-improving/SKILL.md) |
 | Human writing manual | [improve-human-writing-guide](../improve-human-writing-guide/SKILL.md) |
 
-For a targeted diagnosis, use [academic voice](../academic-voice/SKILL.md),
-[defensive phrasing](../anti-defensive-writing/SKILL.md),
-[semantic usage](../better-usage/SKILL.md), [cadence](../writing-cadence/SKILL.md),
-[whole-draft transitions](../non-autoregressive-writing-pass/SKILL.md), or
-[formulaic prose](../humanizer/SKILL.md) only when that is the task.
+For a targeted style diagnosis use [general writing](../general-writing/SKILL.md).
+A local edit need not start a genre-specific workflow.
 
 Infer the route from the artifact. Clarify only when the choice would materially
 change the output. A talk about a paper is a presentation task. Human guides

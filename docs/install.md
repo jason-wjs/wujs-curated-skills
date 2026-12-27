@@ -5,12 +5,24 @@ Linux and macOS. [manifest.json](../manifest.json) lists the complete packages,
 retired names and host selections. A profile is a set of packages to manage.
 It never removes excluded entries or changes a client's enablement settings.
 
+## Migrating writing commands
+
+The former style commands `academic-voice`, `anti-defensive-writing`,
+`better-usage`, `humanizer`, `non-autoregressive-writing-pass` and
+`writing-cadence` now share [general-writing](../skills/writing/general-writing/SKILL.md).
+Replace old calls with `$general-writing` followed by the specific problem
+and edit scope. See the [example index](../skills/writing/general-writing/references/index.md).
+The old names are retired. Check saved prompts and scheduled inputs before
+removing old copies. A normal update leaves them in place. Preview the
+same targets with `--prune --dry-run` and review every proposed removal.
+Use the same options with `--check` to verify a completed migration.
+
 ## Choose the target
 
 | Profile | Selection | Typical use |
 | --- | --- | --- |
-| `workstation` | All 39 | Development, coordination and writing |
-| `macbook` | 37, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
+| `workstation` | All 33 | Development, coordination and writing |
+| `macbook` | 31, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
 | `compute` | 9 named entries | Diagnosis, design, review, tests, cleanup, handoff, queue, transfers and explicit server preparation |
 
 Profiles default to Codex user scope. Without a profile, specify at least one

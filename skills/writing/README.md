@@ -3,19 +3,22 @@
 General prose, academic papers, proposals, presentations, and prompt editing
 share this writing collection. Its name reflects that broader scope.
 
-Seventeen retained entrypoints from academic-writing-skills, simplified around
-user preferences and task-specific evidence. Install with this repository's
-installer. The full catalog, workstation and macbook include this collection.
-The compute profile omits it. Copying a single folder manually can break
+Adapted from academic-writing-skills with shared editing preferences.
+Use this repository's installer. The full catalog, workstation and macbook
+include this collection. The compute profile omits it. Copying a single folder manually can break
 relative links to shared references.
 
 ## Editing defaults
 
 [Editing scope and voice](./general-writing/references/editing-contract.md) is
 the single maintained source for editing preferences. Sentence polishing keeps
-structure by default; paragraph polishing permits reorganization. Facts,
-arguments, evidence strength, and necessary conditions remain intact. Missing
-premises or evidence are reported outside the prose. No mandatory style chain.
+structure by default. Paragraph edits permit reorganization. Facts,
+arguments, evidence strength, and necessary conditions remain intact. Keep unsupported
+premises out of the text. Return only the revision when requested.
+
+For focused style requests use [general-writing](./general-writing/SKILL.md).
+See the [example index](./general-writing/references/index.md) for a specific
+problem. A sentence edit needs no full style review.
 
 Edit a guide within the requested scope. Build a companion PDF only when
 the deliverable calls for it. For a full LaTeX literature review, verify
@@ -26,22 +29,16 @@ only the citation section of the entrypoint.
 ## Entrypoints
 
 - **[abstract-writing](./abstract-writing/SKILL.md)** — Use when drafting, revising, or diagnosing a research abstract as a standalone argument.
-- **[academic-voice](./academic-voice/SKILL.md)** — Use when specifically adjusting scholarly tone or removing corporate and social-media register from research exposition.
-- **[anti-defensive-writing](./anti-defensive-writing/SKILL.md)** — Use when a passage contains redundant defensive caveats or the user asks to reduce apologetic phrasing; use rebuttal-writing for reviewer responses.
-- **[better-usage](./better-usage/SKILL.md)** — Use when a sentence is grammatical but its subject, verb, or object expresses the wrong semantic relation.
-- **[general-writing](./general-writing/SKILL.md)** — Use when polishing general prose or diagnosing clarity, voice, or formulaic phrasing outside a more specific writing task.
+- **[general-writing](./general-writing/SKILL.md)** — Use when asked for prose edits or diagnosis of voice, semantic fit, hedging, stock phrasing, rhythm or transitions. Prefer a specific artifact skill for a full paper, abstract or reviewer response.
 - **[grant-planning](./grant-planning/SKILL.md)** — Use when choosing or comparing grant research stories, aims, team roles, feasibility, or scope before application drafting.
 - **[grant-writing](./grant-writing/SKILL.md)** — Use when drafting or revising grant and fellowship application answers from a research plan and sponsor requirements.
-- **[humanizer](./humanizer/SKILL.md)** — Use when the user asks to diagnose or revise formulaic, generic, or AI-sounding prose.
 - **[improve-human-writing-guide](./improve-human-writing-guide/SKILL.md)** — Use when creating, revising, or compiling a human-readable writing guide or its LaTeX/PDF companion.
 - **[literature-review](./literature-review/SKILL.md)** — Use when researching and writing a source-grounded literature review, survey, or related-work synthesis.
-- **[non-autoregressive-writing-pass](./non-autoregressive-writing-pass/SKILL.md)** — Use when reviewing a completed draft’s titles, paragraph openings, endings, and transitions against the whole argument.
 - **[paper-writing](./paper-writing/SKILL.md)** — Use when planning, drafting, or revising a research paper or its sections; use abstract-writing for an abstract-only task.
 - **[presentation-making](./presentation-making/SKILL.md)** — Use when planning, drafting, revising, or reviewing presentation slides and speaker notes.
 - **[prompt-improving](./prompt-improving/SKILL.md)** — Use when the user asks to improve or clarify a prompt while preserving its intent and natural style.
 - **[rebuttal-writing](./rebuttal-writing/SKILL.md)** — Use when drafting reviewer responses, author-response letters, or point-by-point revision memos.
 - **[writing](./writing/SKILL.md)** — Use when a writing request spans genres or needs routing and no focused writing skill has already been selected.
-- **[writing-cadence](./writing-cadence/SKILL.md)** — Use when revising choppy rhythm, monotonous sentence shapes, repeated openings, or mechanical contrast patterns.
 
 ## Examples and human companions
 

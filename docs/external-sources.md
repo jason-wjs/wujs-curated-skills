@@ -175,7 +175,7 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 
 - Source: <https://github.com/jason-wjs/academic-writing-skills>
 - Imported revision: `9ff8f95b790a0e47809a172963c4c4417443f9b8`.
-- Local source: all 17 entrypoints under `skills/writing/` and human companions
+- Local source: the writing collection under `skills/writing/` and human companions
   under `for-humans/writing/`.
 - License: MIT, copyright 2026 Max Simchowitz; preserved in each skill and the
   human companion directory. Skills with an existing component LICENSE also
@@ -183,8 +183,10 @@ https://github.com/forrestchang/andrej-karpathy-skills (MIT); its files were rem
 - Additional origins: Humanizer by Siqi Chen (<https://github.com/blader/humanizer>),
   no-ai-slop by Peter Yang (<https://github.com/petergyang/no-ai-slop>), and
   anti-defensive-writing by Kiterlin (<https://github.com/Kiterlin/anti-defensive-writing>).
-  Their original MIT notices remain with their adapted skills.
-- Local policy: retain command names and useful examples, shorten entrypoints,
+  The three MIT notices are bundled under `general-writing/` as
+  `LICENSE.humanizer`, `LICENSE` and `LICENSE.anti-defensive-writing`,
+  respectively. The academic-writing-skills notice is separate.
+- Local policy: preserve useful examples, merge overlapping style entrypoints,
   load references by task, and replace mandatory editing chains with shared
   sentence/paragraph scope preferences. Keep original private corpora outside
   the repository. Human source/PDF artifacts are preserved independently of

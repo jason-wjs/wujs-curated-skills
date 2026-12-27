@@ -24,22 +24,16 @@
     "./skills/tools/pueue",
     "./skills/tools/remote-probe",
     "./skills/writing/abstract-writing",
-    "./skills/writing/academic-voice",
-    "./skills/writing/anti-defensive-writing",
-    "./skills/writing/better-usage",
     "./skills/writing/general-writing",
     "./skills/writing/grant-planning",
     "./skills/writing/grant-writing",
-    "./skills/writing/humanizer",
     "./skills/writing/improve-human-writing-guide",
     "./skills/writing/literature-review",
-    "./skills/writing/non-autoregressive-writing-pass",
     "./skills/writing/paper-writing",
     "./skills/writing/presentation-making",
     "./skills/writing/prompt-improving",
     "./skills/writing/rebuttal-writing",
-    "./skills/writing/writing",
-    "./skills/writing/writing-cadence"
+    "./skills/writing/writing"
   ],
   "deprecated_skill_names": [
     "ask-matt",
@@ -51,7 +45,13 @@
     "karpathy-guidelines",
     "zoom-out",
     "research-paper-writing",
-    "edit-article"
+    "edit-article",
+    "academic-voice",
+    "anti-defensive-writing",
+    "better-usage",
+    "humanizer",
+    "non-autoregressive-writing-pass",
+    "writing-cadence"
   ],
   "profiles": {
     "workstation": {
