@@ -3,26 +3,10 @@ name: deslop
 description: "Use when simplifying a diff with unnecessary defensive branches, fallback behavior, or abstraction."
 ---
 
-# Deslop
+# Simplify a diff
 
-Inspect the requested diff and its callers. Include uncommitted and untracked
-changes when they are in scope; use the actual branch base rather than assuming
-`main`. Find complexity introduced without an independent requirement.
+Use the requested base and include relevant working changes. Trace each suspect guard, retry or fallback to a supported input or reachable failure and its caller. A test added alongside a speculative branch cannot establish that requirement by itself.
 
-For a suspicious check, catch, retry, default, or compatibility branch, identify
-which supported input or reachable failure needs it and what the caller should
-observe. Validate at external boundaries; use established contracts inside them.
+Remove redundant internal checks and hidden failures locally. Preserve external validation, security checks, cleanup and required recovery. Resolve uncertain contracts before removal. Respect review-only scope.
 
-Simplify redundant internal validation, exception handlers that hide failure,
-unsupported fallback behavior, and abstractions without a current purpose.
-A test or document added for the same speculative mechanism is not evidence
-that the mechanism is required. Preserve supported behavior, security checks,
-resource cleanup, and real I/O recovery. If the contract is unclear, investigate
-before removing the defense.
-
-Keep the change local. Fix type errors instead of suppressing them; do not
-weaken tests to disguise a regression. Run relevant checks and summarize the
-removed complexity, preserved behavior, and any unresolved cases.
-
-This is an on-demand cleanup. It does not require another review workflow or
-automatically run after every edit.
+Check the affected behavior without weakening tests or suppressing type errors. Report what changed, what stayed protected and what remains unverified.
