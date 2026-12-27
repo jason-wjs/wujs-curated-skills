@@ -199,12 +199,52 @@ class Profiles(unittest.TestCase):
             self.cli("--tool", "codex", code=2)
         self.assertFalse(self.root.exists())
 
+    def test_prune_refuses_an_unrecognized_directory_across_targets(self):
+        own = self.cursor / "diagnose"
+        own.mkdir(parents=True)
+        (own / "SKILL.md").write_text("private")
+        for mode in (["--dry-run"], ["--check"], []):
+            out = self.cli(*DUAL, "--prune", *mode, code=2)
+            self.assertIn("unrecognized retired", out)
+            self.assertFalse(self.root.exists())
+            self.assertEqual([own], list(self.cursor.iterdir()))
+            self.assertEqual("private", (own / "SKILL.md").read_text())
+
+    def test_prune_only_accepts_an_unchanged_managed_copy(self):
+        manifest = self.fixture()
+        data = json.loads(manifest.read_text())
+        old = self.repo / "skills/productivity/diagnose"
+        old.mkdir()
+        (old / "SKILL.md").write_text("legacy")
+        prior = dict(data, skills=data["skills"] + ["skills/productivity/diagnose"],
+                     deprecated_skill_names=[])
+        manifest.write_text(json.dumps(prior))
+        self.install("--tool", "codex")
+        manifest.write_text(json.dumps(data))
+        extra = self.root / "diagnose/notes"
+        extra.write_text("my notes")
+        self.cli(*COMPUTE, "--prune", code=2)
+        self.assertEqual("my notes", extra.read_text())
+        extra.unlink()
+        self.cli(*COMPUTE, "--check")
+        tx = self.install(*COMPUTE, "--prune")
+        self.assertFalse(extra.parent.exists())
+        self.cli("--rollback", tx)
+        self.assertEqual("legacy", (extra.parent / "SKILL.md").read_text())
+
     def test_pruned_directory_is_recoverable(self):
         stale = self.root / "diagnose"
         stale.mkdir(parents=True)
         (stale / "SKILL.md").write_text("legacy skill")
         (stale / "example").write_text("old bytes")
-        tx = self.install(*COMPUTE, "--prune")
+        base = self.base / "previous"
+        src = base / "skills/productivity/diagnose"
+        src.mkdir(parents=True)
+        (base / "manifest.json").write_text(json.dumps({"skills": ["skills/productivity/diagnose"]}))
+        (src / "SKILL.md").write_text("legacy skill")
+        self.cli(*COMPUTE, "--prune", "--baseline", str(base), code=2)
+        (src / "example").write_text("old bytes")
+        tx = self.install(*COMPUTE, "--prune", "--baseline", str(base))
         self.assertFalse(stale.exists())
         self.cli("--rollback", tx)
         self.assertEqual("old bytes", (stale / "example").read_text())

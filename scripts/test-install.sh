@@ -219,21 +219,29 @@ HOME="$TMP_DIR/codex-symlink-home" bash "$REPO_DIR/scripts/install.sh" --tool co
 
 echo "[test] codex --prune removes deprecated skill dirs only when requested"
 HOME="$TMP_DIR/codex-prune-home" bash "$REPO_DIR/scripts/install.sh" --tool codex >/dev/null
-mkdir -p \
-  "$TMP_DIR/codex-prune-home/.agents/skills/karpathy-guidelines" \
-  "$TMP_DIR/codex-prune-home/.agents/skills/writing-great-skills" \
-  "$TMP_DIR/codex-prune-home/.agents/skills/shared-server-codex-isolation" \
-  "$TMP_DIR/codex-prune-home/.agents/skills/shared-server-git-private"
-echo "stale" > "$TMP_DIR/codex-prune-home/.agents/skills/karpathy-guidelines/SKILL.md"
-echo "stale" > "$TMP_DIR/codex-prune-home/.agents/skills/writing-great-skills/SKILL.md"
-echo "stale" > "$TMP_DIR/codex-prune-home/.agents/skills/shared-server-codex-isolation/SKILL.md"
-echo "stale" > "$TMP_DIR/codex-prune-home/.agents/skills/shared-server-git-private/SKILL.md"
+baseline="$TMP_DIR/old-release"
+mkdir -p "$baseline/skills/legacy"
+retired=(karpathy-guidelines writing-great-skills shared-server-codex-isolation shared-server-git-private)
+for name in "${retired[@]}" research-paper-writing edit-article; do
+  mkdir -p "$baseline/skills/legacy/$name"
+  echo "stale" > "$baseline/skills/legacy/$name/SKILL.md"
+done
+python3 - "$baseline" <<'PYTEST'
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+entries = [str(d.relative_to(root)) for d in (root / "skills/legacy").iterdir()]
+(root / "manifest.json").write_text(json.dumps({"skills": entries}))
+PYTEST
+for name in "${retired[@]}"; do
+  cp -R "$baseline/skills/legacy/$name" "$TMP_DIR/codex-prune-home/.agents/skills"
+done
 HOME="$TMP_DIR/codex-prune-home" bash "$REPO_DIR/scripts/install.sh" --tool codex >/dev/null
 assert_file "$TMP_DIR/codex-prune-home/.agents/skills/karpathy-guidelines/SKILL.md"
 assert_file "$TMP_DIR/codex-prune-home/.agents/skills/writing-great-skills/SKILL.md"
 assert_file "$TMP_DIR/codex-prune-home/.agents/skills/shared-server-codex-isolation/SKILL.md"
 assert_file "$TMP_DIR/codex-prune-home/.agents/skills/shared-server-git-private/SKILL.md"
-HOME="$TMP_DIR/codex-prune-home" bash "$REPO_DIR/scripts/install.sh" --tool codex --prune >/dev/null
+HOME="$TMP_DIR/codex-prune-home" bash "$REPO_DIR/scripts/install.sh" --tool codex --prune --baseline "$baseline" >/dev/null
 assert_no_path "$TMP_DIR/codex-prune-home/.agents/skills/karpathy-guidelines"
 assert_no_path "$TMP_DIR/codex-prune-home/.agents/skills/writing-great-skills"
 assert_no_path "$TMP_DIR/codex-prune-home/.agents/skills/shared-server-codex-isolation"
@@ -257,7 +265,7 @@ HOME="$TMP_DIR/codex-prune-home" bash "$REPO_DIR/scripts/install.sh" --tool code
 for name in research-paper-writing edit-article; do
   assert_file "$TMP_DIR/codex-prune-home/.agents/skills/$name/SKILL.md"
 done
-HOME="$TMP_DIR/codex-prune-home" bash "$REPO_DIR/scripts/install.sh" --tool codex --prune >/dev/null
+HOME="$TMP_DIR/codex-prune-home" bash "$REPO_DIR/scripts/install.sh" --tool codex --prune --baseline "$baseline" >/dev/null
 for name in research-paper-writing edit-article; do
   assert_no_path "$TMP_DIR/codex-prune-home/.agents/skills/$name"
 done

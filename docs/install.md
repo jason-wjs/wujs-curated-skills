@@ -132,10 +132,15 @@ running processes, file ownership, open handles, or external settings.
   `skills/personal/` locations for `bootstrap-shared-server` and
   `obsidian-vault` are recognized. Foreign links, linked parent directories
   and nested links in copied packages are refused.
-- `--include-personal` remains a deprecated no-op. `--prune` explicitly backs
-  up and removes retired skill directories named in the manifest, even
-  with a profile. Omit it for normal upgrades. A profile exclusion alone
-  never requests removal.
+- `--include-personal` remains a deprecated no-op.
+- `--prune` considers **all retired names** in the chosen roots, even with
+  a profile. Omit it for regular upgrades. Excluding a skill from a profile
+  never requests removal. Preview first. A matching receipt or a trusted
+  `--baseline` listing the retired package and containing its complete
+  original tree is required. A same-named directory, a local edit, a linked
+  copy or a missing baseline entry without a matching receipt blocks the
+  transaction. Preserve unknown copies for manual review. Never synthesize a
+  baseline from the destination. The installer backs up verified removals.
 
 Run `bash scripts/test-install.sh` for disposable offline checks. When the
 local Codex CLI is available, run

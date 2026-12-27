@@ -58,19 +58,24 @@ def names(entries):
     return set(entries)
 
 
-def catalog(profile):
-    data = read_json(REPO / "manifest.json")
+def package_paths(repo, data):
     packages = {}
     for entry in data["skills"]:
         path = Path(entry)
         parts = path.parts
         require(len(parts) == 3 and parts[0] == "skills" and all(NAME.fullmatch(s) for s in parts),
                 f"invalid manifest entry: {entry}")
-        src = REPO / path
+        src = repo / path
         check_parents(src)
         require((src / "SKILL.md").is_file() and src.name not in packages,
                 f"missing SKILL.md or duplicate skill: {entry}")
         packages[src.name] = src
+    return packages
+
+
+def catalog(profile):
+    data = read_json(REPO / "manifest.json")
+    packages = package_paths(REPO, data)
     all_names = set(packages)
     retired = names(data.get("deprecated_skill_names", []))
     require(all_names and not retired & all_names, "empty catalog or active skill marked deprecated")
@@ -220,6 +225,7 @@ def plan(args, managed):
 
     changes = []
     conflicts = []
+    previous = None
     for dst, src in entries.items():
         check_parents(dst.parent)
         old, before = fingerprints(dst)
@@ -238,6 +244,16 @@ def plan(args, managed):
         if src is None:
             require(dst.is_dir() and not dst.is_symlink() and (dst / "SKILL.md").is_file(),
                     f"not a retired skill directory: {dst}")
+            # A retired name may have been reused by another collection.
+            # Check the complete old source, even when its bucket has changed.
+            if managed.get(str(dst)) != old:
+                if args.baseline and previous is None:
+                    check_parents(args.baseline)
+                    previous = package_paths(args.baseline, read_json(args.baseline / "manifest.json"))
+                prior = previous.get(dst.name) if previous else None
+                if prior is None or prior == dst or digest(prior) != old:
+                    conflicts.append(f"unrecognized retired content: {dst} (check --baseline)")
+                    continue
         if dst.is_symlink():
             allowed = {src}
             if dst.name in ("bootstrap-shared-server", "obsidian-vault"):
