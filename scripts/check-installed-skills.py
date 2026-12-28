@@ -25,6 +25,7 @@ cases = [
     ('codex-symlink-home/.agents/skills', True),
     ('codex-prune-home/.agents/skills', False),
     ('claude-symlink-home/.claude/skills', True),
+    ('agy-home/.agents/skills', False),
 ]
 for location, symlink in cases:
     installed = staging / location

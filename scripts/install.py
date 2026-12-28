@@ -23,6 +23,9 @@ REPO = Path(__file__).resolve().parents[1]
 HOME = Path.home().resolve()
 STATE = HOME / ".local/state/wujs-curated-skills"
 RECEIPT = STATE / "installed.json"
+AGY = HOME / ".gemini/config/skills.json"
+AGY_MAX_BYTES = 1_000_000  # T3 Code's per-manifest discovery limit.
+CLIENT_DIRS = {".agents", ".cursor", ".claude", ".codex"}
 BRIDGE = "wujs-curated-skills.mdc"
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
@@ -39,10 +42,15 @@ def read_json(path):
 
 def write_json(path, value):
     tmp = path.with_name("." + path.name + "-" + secrets.token_hex(6))
-    with tmp.open("x", encoding="utf-8") as stream:
-        json.dump(value, stream, indent=2, sort_keys=True)
-        stream.write("\n")
-    os.replace(tmp, path)
+    stream = tmp.open("x", encoding="utf-8")
+    try:
+        with stream:
+            json.dump(value, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def check_parents(directory):
@@ -110,6 +118,17 @@ def catalog(profile):
     return selected, sorted(retired)
 
 
+def hash_rows(rows):
+    content, exact = hashlib.sha256(), hashlib.sha256()
+    for name, mode, data in rows:
+        fields = [name, stat.S_IFMT(mode)]
+        if data is not None:
+            fields.append(hashlib.sha256(data).hexdigest())
+        content.update(json.dumps(fields).encode() + b"\n")
+        exact.update(json.dumps([*fields, stat.S_IMODE(mode)]).encode() + b"\n")
+    return content.hexdigest(), exact.hexdigest()
+
+
 def fingerprints(path):
     """Read content once, pairing the ownership check with the exact backup check."""
     if path.is_symlink():
@@ -117,17 +136,15 @@ def fingerprints(path):
         return target, target
     if not path.exists():
         return None, None
-    content, exact = hashlib.sha256(), hashlib.sha256()
-    items = [path, *sorted(path.rglob("*"))] if path.is_dir() else [path]
-    for item in items:
-        mode = item.lstat().st_mode
-        require(stat.S_ISDIR(mode) or stat.S_ISREG(mode), f"unsafe package entry: {item}")
-        fields = [str(item.relative_to(path)), stat.S_IFMT(mode)]
-        if stat.S_ISREG(mode):
-            fields.append(hashlib.sha256(item.read_bytes()).hexdigest())
-        content.update(json.dumps(fields).encode() + b"\n")
-        exact.update(json.dumps([*fields, stat.S_IMODE(mode)]).encode() + b"\n")
-    return content.hexdigest(), exact.hexdigest()
+
+    def rows():
+        items = [path, *sorted(path.rglob("*"))] if path.is_dir() else [path]
+        for item in items:
+            mode = item.lstat().st_mode
+            require(stat.S_ISDIR(mode) or stat.S_ISREG(mode), f"unsafe package entry: {item}")
+            yield str(item.relative_to(path)), mode, item.read_bytes() if stat.S_ISREG(mode) else None
+
+    return hash_rows(rows())
 
 
 def digest(path, *, exact=False):
@@ -181,6 +198,82 @@ class Change:
     symlink: bool = False
     preserve: bool = False
     register: bool = True
+    payload: bytes | None = None
+
+
+def read_agy(raw):
+    """Validate fields that can invalidate the whole manifest. Keep unrelated settings."""
+    def unique(items):
+        obj = dict(items)
+        require(len(obj) == len(items), f"duplicate JSON key in {AGY}")
+        return obj
+
+    def invalid(value):
+        raise ValueError(f"invalid JSON number in {AGY}: {value}")
+
+    require(len(raw) <= AGY_MAX_BYTES, f"agy manifest exceeds T3 scan limit: {AGY}")
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid)
+    require(isinstance(data, dict), f"expected a JSON object in {AGY}")
+    for group in ("inherits", "entries"):
+        items = data.get(group, [])
+        if items is None:
+            continue
+        require(isinstance(items, list), f"invalid {group} in {AGY}")
+        for item in items:
+            require(isinstance(item, dict) and isinstance(item.get("path"), str)
+                    and item["path"].strip() and "\0" not in item["path"], f"invalid path in {AGY}")
+            for key in ("include_only", "exclude"):
+                values = item.get(key, [])
+                require(values is None or isinstance(values, list) and all(isinstance(v, str) for v in values),
+                        f"invalid {key} in {AGY}")
+    return data
+
+
+def agy_change(root, packages, excluded, managed):
+    check_parents(AGY.parent)
+    require(not AGY.is_symlink(), f"unexpected symlink: {AGY}")
+    # T3 treats a manifest path containing SKILL.md as a single skill.
+    require(not root.exists() or all(p.name.lower() != "skill.md" for p in root.iterdir()),
+            f"unexpected SKILL.md at the shared collection root: {root}")
+    omit = names(excluded)
+    require(omit <= packages.keys(), f"unselected agy exclusions: {sorted(omit - packages.keys())}")
+    visible = sorted(packages.keys() - omit)
+    # An empty include_only would expose every directory, including unrelated skills.
+    require(visible, "cannot exclude every agy skill")
+    desired = {"path": str(root), "include_only": visible}
+    print(f"agy manifest: {len(visible)} names from {root}")
+    old = before = None
+    config = {}
+    if AGY.exists():
+        require(AGY.is_file(), f"expected a file: {AGY}")
+        mode = AGY.stat().st_mode
+        with AGY.open("rb") as stream:
+            raw = stream.read(AGY_MAX_BYTES + 1)
+        old, before = hash_rows([(".", mode, raw)])
+        config = read_agy(raw)
+    if config.get("entries") is None:
+        config["entries"] = []
+    entries = config["entries"]
+    matches = []
+    for entry in entries:
+        path = entry["path"]
+        target = HOME / path[2:].lstrip("/") if path.startswith("~/") else AGY.parent / path
+        if Path(os.path.normpath(target)) == root or target.resolve() == root:
+            matches.append(entry)
+    require(len(matches) <= 1, f"duplicate entries for {root} in {AGY}")
+    if matches == [desired]:
+        return None
+    if matches or (old is not None and str(AGY) in managed):
+        require(old is not None and managed.get(str(AGY)) == old,
+                f"local agy settings conflict with this selection: {AGY}")
+    if matches:
+        matches[0].update(desired)
+    else:
+        entries.append(desired)
+    payload = (json.dumps(config, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode()
+    require(len(payload) <= AGY_MAX_BYTES, f"agy manifest exceeds T3 scan limit: {AGY}")
+    expected, _ = hash_rows([(".", stat.S_IFREG, payload)])
+    return Change(AGY, None, before, expected, preserve=True, payload=payload)
 
 
 def warn_codex_duplicates(roots, destination, packages):
@@ -208,7 +301,10 @@ def plan(args, managed):
     roots = locations(args)
     selected = set(args.tool or ["codex"])
     if "all" in selected:
-        selected = {"codex", "cursor", "claude"}
+        selected.update(("codex", "cursor", "claude"))
+    if "agy" in selected:
+        require(args.scope == "user", "agy uses --scope user")
+        selected.add("codex")  # One shared package root, even when both targets are requested.
     entries = {}
     for label, root in roots.items():
         tool = label.split(":")[0]
@@ -281,6 +377,12 @@ def plan(args, managed):
                     continue
         changes.append(Change(dst, src, before, new, link, True))
     require(not conflicts, "\n".join(conflicts))
+    if "agy" in selected:
+        require(not args.manifest_only or not changes,
+                f"--manifest-only requires current shared packages ({len(changes)} pending changes)")
+        manifest = agy_change(roots["codex:user"], packages, args.agy_exclude, managed)
+        if manifest:
+            changes.append(manifest)
     print(f"Selected {len(packages)} skills per target ({args.profile or 'full catalog'}).")
     return changes
 
@@ -296,9 +398,13 @@ def rollback(args):
     saved = read_json(record)
     require(len(saved["changes"]) == seal["count"] > 0, "incomplete rollback plan")
     valid = set(locations(args).values())
-    rules = {root.parent / "rules" / BRIDGE for root in valid if root.parent.name == ".cursor"}
-    parents = valid | {path.parent for path in rules}
-    removable = parents | {p.parent for p in parents if p.parent.name in (".agents", ".cursor", ".claude", ".codex")}
+    files = {root.parent / "rules" / BRIDGE for root in valid if root.parent.name == ".cursor"}
+    if any(item["path"] == str(AGY) for item in saved["changes"]):
+        files.add(AGY)
+    parents = valid | {path.parent for path in files}
+    removable = parents | {p.parent for p in parents if p.parent.name in CLIENT_DIRS}
+    if AGY in files:
+        removable.add(AGY.parent.parent)
     cleanup = {Path(x) for x in saved["created"]}
     require(cleanup <= removable, "invalid directory in rollback record")
     manifest = read_json(REPO / "manifest.json")
@@ -306,9 +412,9 @@ def rollback(args):
     changes = []
     for i, item in enumerate(saved["changes"]):
         dst = Path(item["path"])
-        require(dst.parent in valid or dst in rules,
+        require(dst.parent in valid or dst in files,
                 f"rollback target outside selected roots (check --project or CODEX_HOME): {dst}")
-        require(dst in rules or dst.name in allowed,
+        require(dst in files or dst.name in allowed,
                 f"unknown rollback package (use the original release for this ID): {dst}")
         check_parents(dst.parent)
         actual = digest(dst, exact=True)
@@ -319,6 +425,8 @@ def rollback(args):
         src = folder / str(i)
         content, exact = fingerprints(src)
         require(exact == item["before"], f"backup mismatch: {src}")
+        if dst == AGY and content is not None:
+            require(src.is_file() and not src.is_symlink(), f"invalid agy backup: {src}")
         # Older journals cannot prove ownership of the restored bytes.
         changes.append(Change(dst, src if item["before"] else None, actual, content,
                               register=item.get("managed_before") is True))
@@ -346,6 +454,30 @@ def undo_swap(dst, new, old, after, folder):
         os.rename(old, dst)
 
 
+def publish_manifest(new, item, undo, folder):
+    """Publish a complete file without a missing-file window during refresh."""
+    old = new.parent / "old"
+
+    def restore():
+        require(digest(AGY, exact=True) == item["after"],
+                f"concurrent edit preserved at {AGY}. Inspect backups in {folder}")
+        if item["before"] is None:
+            AGY.unlink()
+        else:
+            os.replace(old, AGY)
+
+    if item["before"] is None:
+        os.link(new, AGY)  # Fails if a new user manifest appeared after planning.
+    else:
+        os.link(AGY, old, follow_symlinks=False)
+        require(digest(old, exact=True) == item["before"] and old.samefile(AGY),
+                f"changed while staging: {AGY}")
+        os.replace(new, AGY)
+    undo.callback(restore)
+    # A writer can have the old file open across the atomic replace.
+    require(digest(old, exact=True) == item["before"], f"changed during replacement: {AGY}")
+
+
 def apply(changes, managed, created):
     """Prepare and verify the whole set before replacing any live package."""
     transaction = secrets.token_hex(8)
@@ -360,8 +492,8 @@ def apply(changes, managed, created):
             # Only remove directories created here, never pre-existing empty roots.
             for directory in (dst.parent.parent, dst.parent):
                 if not directory.exists():
-                    directory.mkdir(parents=True)
-                    if directory == dst.parent or directory.name in (".agents", ".cursor", ".claude", ".codex"):
+                    directory.mkdir(parents=True, mode=0o700 if dst == AGY else 0o777)
+                    if dst == AGY or directory == dst.parent or directory.name in CLIENT_DIRS:
                         created.add(directory)
             # Keep staging outside discovery roots and identifiable after a hard exit.
             client = dst.parent.parent
@@ -371,7 +503,10 @@ def apply(changes, managed, created):
             tmp = stages[client] / str(i)
             tmp.mkdir(mode=0o700)
             new = tmp / "new"
-            if change.src is not None:
+            if change.payload is not None:
+                new.write_bytes(change.payload)
+                new.chmod(0o600)
+            elif change.src is not None:
                 if change.symlink:
                     new.symlink_to(change.src)
                 else:
@@ -396,13 +531,16 @@ def apply(changes, managed, created):
                 dst = change.dst
                 check_parents(dst.parent)
                 require(digest(dst, exact=True) == change.before, f"changed during installation: {dst}")
-                old = new.parent / "old"
-                if change.before is not None:
-                    os.rename(dst, old)
-                undo.callback(undo_swap, dst, new, old, item["after"], folder)
-                require(digest(old, exact=True) == change.before, f"changed while moving: {dst}")
-                if change.expected is not None:
-                    os.rename(new, dst)
+                if dst == AGY and change.expected is not None:
+                    publish_manifest(new, item, undo, folder)
+                else:
+                    old = new.parent / "old"
+                    if change.before is not None:
+                        os.rename(dst, old)
+                    undo.callback(undo_swap, dst, new, old, item["after"], folder)
+                    require(digest(old, exact=True) == change.before, f"changed while moving: {dst}")
+                    if change.expected is not None:
+                        os.rename(new, dst)
                 if change.expected is not None and change.register:
                     managed[str(dst)] = change.expected
                 else:
@@ -441,8 +579,13 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--tool", action="append", choices=["codex", "claude", "cursor", "all"],
-                        help="repeat to install several targets in one transaction")
+    parser.add_argument("--tool", action="append", choices=["codex", "claude", "cursor", "agy", "all"],
+                        help="repeat for multiple targets. 'all' keeps Codex, Claude and Cursor. "
+                             "Add --tool agy explicitly to register shared user skills for Antigravity")
+    parser.add_argument("--agy-exclude", action="append", default=[], metavar="NAME",
+                        help="omit a selected name from the agy manifest only (repeatable)")
+    parser.add_argument("--manifest-only", action="store_true",
+                        help="with --tool agy, fail if any shared package would change")
     parser.add_argument("--profile", help="workstation, macbook or compute (default target: codex)")
     parser.add_argument("--method", default="copy", choices=["copy", "symlink"])
     parser.add_argument("--scope", default="user", choices=["user", "repo", "legacy"])
@@ -458,6 +601,11 @@ def main():
     args = parser.parse_args()
     if args.include_personal:
         print("warning: --include-personal is deprecated", file=sys.stderr)
+    if args.manifest_only:
+        require(set(args.tool or []) == {"agy"} and not args.prune,
+                "--manifest-only requires --tool agy alone without --prune")
+    if args.agy_exclude:
+        require("agy" in (args.tool or []), "--agy-exclude requires --tool agy")
     if args.rollback is not None:
         require(args.rollback and not (args.tool or args.profile or args.prune or args.baseline
                                         or args.method != "copy" or args.include_personal),

@@ -34,8 +34,10 @@ Use the same options with `--check` to verify a completed migration.
 
 Profiles default to Codex user scope. Without a profile, specify at least one
 tool and the full catalog is selected. Repeat `--tool` to group targets in one
-transaction. `all` includes Claude Code, and Cursor defaults to **project**
-scope. Use the explicit user option when updating a personal Cursor installation.
+transaction. For compatibility, `--tool all` selects Codex, Claude Code and
+Cursor. Add `--tool agy` explicitly to write the Antigravity discovery
+manifest. Cursor defaults to **project** scope. Use the explicit user option
+when updating a personal Cursor installation.
 
 ```bash
 bash scripts/install.sh --profile compute --dry-run
@@ -48,6 +50,7 @@ bash scripts/install.sh --profile macbook --tool codex --tool cursor --cursor-sc
 | `--tool codex` | `~/.agents/skills/` |
 | `--tool codex --scope repo --project DIR` | `DIR/.agents/skills/` |
 | `--tool codex --scope legacy` | `${CODEX_HOME:-$HOME/.codex}/skills/` |
+| `--tool agy` | Shared `~/.agents/skills/` and an entry in `~/.gemini/config/skills.json` |
 | `--tool claude` | `~/.claude/skills/` |
 | `--tool cursor --project DIR` | `DIR/.cursor/skills/` and `DIR/.cursor/rules/` |
 | `--tool cursor --cursor-scope user` | `~/.cursor/skills/` and `~/.cursor/rules/` |
@@ -60,6 +63,31 @@ produce two catalog rows for one name. For Codex targets the installer warns
 on selected names in the other user roots (`.agents` and the legacy home).
 It leaves those paths alone. A warning does not change the exit status.
 It cannot see every plugin or project providing a skill.
+
+### Antigravity in T3 Code
+
+Use `--tool agy` for a fresh installation or a regular update. It also
+updates the packages visible to Codex at user scope. A combined
+`--tool codex --tool agy` invocation handles the shared directory once.
+Use `--scope user` or omit the scope. Run the agy target again when the
+selected catalog changes.
+
+If the shared packages are already current, the following commands limit
+the change to the discovery manifest and installer records.
+
+```bash
+bash scripts/install.sh --profile workstation --tool agy --manifest-only --dry-run
+bash scripts/install.sh --profile workstation --tool agy --manifest-only
+bash scripts/install.sh --profile workstation --tool agy --manifest-only --check
+```
+
+`--manifest-only` requires `--tool agy` alone and rejects `--prune` or any
+pending package change. Repeat `--agy-exclude NAME` to omit selected names
+from this entry. Use the same exclusions when updating and checking.
+Those names remain installed. Native clients can discover the shared
+directory independently. The [agy adapter](../adapters/agy/README.md)
+describes merging, conflicts and the difference between visibility and
+access.
 
 ## Preview, apply and verify
 

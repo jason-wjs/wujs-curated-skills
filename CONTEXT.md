@@ -26,8 +26,8 @@ that a curated skill is derived from or compared against.
 A top-level category under `skills/` that describes the skill's purpose.
 
 **Install target**:
-An agent tool that can consume skills, currently Codex, Cursor, and Claude
-Code.
+An agent tool that can consume skills, currently Codex, Cursor, Claude
+Code, and Antigravity (agy).
 
 **Install profile**
 A named selection from `manifest.json` for one host role. Each profile includes
@@ -42,6 +42,11 @@ upgrade can detect edits. A preview creates neither a receipt nor a backup.
 **Codex user skill**:
 A curated skill installed for all local Codex sessions under
 `$HOME/.agents/skills/<skill-name>/`.
+
+**Antigravity discovery manifest**
+The user file `~/.gemini/config/skills.json`. The agy adapter registers the
+shared user directory and selected package names there. The repository's
+`manifest.json` remains the catalog.
 
 **Codex repo skill**:
 A curated skill installed for one repository or project under

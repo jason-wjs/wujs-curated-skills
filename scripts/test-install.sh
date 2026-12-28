@@ -186,6 +186,7 @@ fi
 
 echo "[test] tool all respects cursor user scope for HOME/.cursor"
 HOME="$TMP_DIR/all-user-home" bash "$REPO_DIR/scripts/install.sh" --tool all --cursor-scope user >/dev/null
+assert_no_path "$TMP_DIR/all-user-home/.gemini"
 assert_file "$TMP_DIR/all-user-home/.agents/skills/diagnosing-bugs/SKILL.md"
 assert_file "$TMP_DIR/all-user-home/.agents/skills/handoff/SKILL.md"
 assert_file "$TMP_DIR/all-user-home/.agents/skills/teach/SKILL.md"
@@ -306,6 +307,12 @@ if HOME="$TMP_DIR/bad-link-home" bash "$REPO_DIR/scripts/install.sh" --tool code
 fi
 grep -q 'symlink into this repo' "$TMP_DIR/bad-link-output"
 assert_file "$REPO_DIR/manifest.json"
+
+echo "[test] agy registers shared packages without a second copy"
+HOME="$TMP_DIR/agy-home" bash "$REPO_DIR/scripts/install.sh" --tool agy >/dev/null
+assert_file "$TMP_DIR/agy-home/.gemini/config/skills.json"
+assert_no_path "$TMP_DIR/agy-home/.gemini/config/skills"
+assert_no_path "$TMP_DIR/agy-home/.gemini/antigravity-cli"
 
 echo "[test] bootstrap candidate behavior"
 python3 "$REPO_DIR/scripts/test-bootstrap-profile.py"

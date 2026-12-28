@@ -123,7 +123,8 @@ for skill in human_root.rglob("SKILL.md"):
     errors.append(f"{rel(skill)}: human materials must not be installable skills")
 # Check local links in installable packages and in the guides used for migration.
 retired = set(manifest.get("deprecated_skill_names", []))
-docs = [*repo.glob("*.md"), *(repo / "docs").rglob("*.md"), *(repo / "evals").glob("*.md"),
+docs = [*repo.glob("*.md"), *(repo / "docs").rglob("*.md"), *(repo / "adapters").rglob("*.md"),
+        *(repo / "evals").glob("*.md"),
         *(repo / "skills").rglob("*.md"), *human_root.rglob("*.md")]
 for doc in docs:
     body = re.sub(r"```.*?```", "", read(doc), flags=re.S)

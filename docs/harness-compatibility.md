@@ -9,6 +9,7 @@ in both the bucketed source layout and the flat installed layout. Use the
 | Codex | `~/.agents/skills/`, project `.agents/skills/` or legacy `$CODEX_HOME/skills/` | `agents/openai.yaml` with `policy.allow_implicit_invocation: false` |
 | Claude Code | `~/.claude/skills/` | `SKILL.md` with `disable-model-invocation: true` |
 | Cursor | project `.cursor/skills/` or `~/.cursor/skills/` | `SKILL.md` with `disable-model-invocation: true` |
+| [Antigravity (agy)](../adapters/agy/README.md) | Shared `~/.agents/skills/` and user discovery manifest | `SKILL.md` with `disable-model-invocation: true` |
 
 Explicit-only commands carry both declarations. The optional Cursor bridge
 locates skills. The installer leaves global agent instructions and client
@@ -22,10 +23,12 @@ bash scripts/test-install.sh
 ```
 
 The quick check covers simple frontmatter, invocation parity, catalog and
-resources. The complete suite uses disposable homes and exercises 14 install
+resources. The complete suite uses disposable homes and exercises 15 install
 scenarios, including the old paths, symlinks, copies, explicit pruning and
 relative resources. It checks profile selection, sibling dependencies,
-conflicts, recovery, interrupted updates and concurrent writers. Server
+conflicts, recovery, interrupted updates and concurrent writers. The agy
+checks cover shared packages, inclusion filters, merging existing settings
+and rollback of the generated file. Server
 bootstrap uses a fake executable. Ledger checks use synthetic projects.
 The [evaluation fixtures](../evals/README.md) need no model.
 
@@ -55,6 +58,24 @@ A separate T3 Code session check exposed personal names and paths with
 empty descriptions, and omitted explicit-only entries from the implicit
 menu. Machine preferences further reduced that menu. These are observations
 for the tested environments. Check each new client version.
+
+## Check native Antigravity package validation
+
+```bash
+python3 -B scripts/check-agy.py --profile workstation
+python3 -B scripts/check-agy.py --profile compute --agy /path/to/antigravity
+```
+
+Supply the local binary when `agy` is absent from `PATH`. The check installs
+the selected profile in a temporary home, compares the generated names
+with the package directories, and runs `plugin validate --strict --json`
+on a disposable wrapper. No plugin is installed and no model turn is
+started. A note about the wrapper's missing logo is expected.
+
+Verify T3 menu discovery and model use separately. In a fresh T3 session,
+compare names, paths and descriptions with the selected manifest entry.
+Account for project overrides and other sources. The standalone CLI also
+scans the shared root independently of that entry.
 
 ## Check the actual session
 

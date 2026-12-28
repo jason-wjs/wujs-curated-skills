@@ -1,7 +1,7 @@
 # wujs-curated-skills
 
 A curated collection for engineering, writing, and everyday work with Codex,
-Claude Code, and Cursor, maintained by Wu Junsong.
+Claude Code, Cursor, and Antigravity (agy), maintained by Wu Junsong.
 
 The collection preserves useful domain knowledge, editing preferences, and
 operational constraints. Skills supply context that changes an agent’s
@@ -23,7 +23,7 @@ host profiles, previews, local edits and recovery.
   failures; avoid repeating general model capabilities.
 - Load detailed references only when the task needs them.
 - Preserve user intent, editing scope, and existing authorization.
-- Maintain one canonical source for all three supported harnesses.
+- Maintain one canonical source for every supported client.
 
 This approach follows OpenAI’s
 [Rethinking skills and prompts](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra).
@@ -79,7 +79,7 @@ skills/
   productivity/  Planning, writing, and collaboration workflows
   tools/         External tools, CLIs, services, and platforms
   writing/       Writing tasks, editing preferences, and reference examples
-adapters/        Tool-specific notes for Codex, Cursor, and Claude Code
+adapters/        Tool-specific notes and discovery bridges
 for-humans/      Human-readable guides and reusable document projects
 docs/            Install, authoring, and external-source documentation
 evals/           Synthetic prompts, scoring keys and offline packet preparation
@@ -89,9 +89,10 @@ scripts/         Installer and maintenance scripts
 The complete install set is declared in
 [manifest.json](./manifest.json).
 
-`skills/` is the canonical source layout. Installers and adapters map those
-skills to each target tool: Codex uses OpenAI's `.agents/skills` discovery
-layout, Claude Code receives skill directories under `~/.claude/skills`, and
+`skills/` is the canonical source layout. Codex and
+[Antigravity](adapters/agy/README.md) share `~/.agents/skills/`.
+The agy target also registers the selected names for discovery in T3 Code.
+Claude Code receives skill directories under `~/.claude/skills`.
 Cursor receives skill directories under `<project>/.cursor/skills/` (default)
 or `$HOME/.cursor/skills/` when using `--cursor-scope user`, plus a matching
 `.mdc` bridge under `.cursor/rules/` in the same scope.
@@ -103,22 +104,28 @@ the [upgrade instructions](docs/install.md#first-update-from-an-earlier-installe
 
 ```bash
 bash scripts/install.sh --profile workstation --dry-run
+bash scripts/install.sh --profile workstation --tool agy --dry-run
 bash scripts/install.sh --profile macbook --tool codex --tool cursor --cursor-scope user --dry-run
 bash scripts/install.sh --profile compute --dry-run
 ```
 
-Profiles manage 29, 27 and 9 skills respectively. They leave excluded skills
-and client settings alone. Inspect the actions, apply in an idle window
+The workstation, macbook and compute profiles manage 29, 27 and 9 skills.
+They leave excluded packages in place. Inspect the actions, apply in an idle window
 without `--dry-run`, then use `--check`. Keep the rollback ID on that host.
 The full-catalog tool commands also remain available.
 
 ```bash
 bash scripts/install.sh --tool codex
+bash scripts/install.sh --tool agy
 bash scripts/install.sh --tool codex --scope repo --project /path/to/project
 bash scripts/install.sh --tool claude
 bash scripts/install.sh --tool cursor --project /path/to/project
 bash scripts/install.sh --tool cursor --cursor-scope user
 ```
+
+For an up-to-date shared installation, use `--tool agy --manifest-only`
+with the same profile to register it without package changes. Older
+`--tool all` commands keep their original targets. Add `--tool agy` explicitly.
 
 All catalog skills are included by default. Use `--method symlink` for a
 fresh development target. The former `personal` category has been removed. Old

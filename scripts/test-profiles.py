@@ -16,7 +16,7 @@ COMPUTE = ["--profile", "compute"]
 DUAL = [*COMPUTE, "--tool", "codex", "--tool", "cursor", "--cursor-scope", "user"]
 
 
-class Profiles(unittest.TestCase):
+class InstallerCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -50,6 +50,25 @@ class Profiles(unittest.TestCase):
         out = self.cli(*options)
         return re.search(r"Rollback ID: ([a-f0-9]{16})", out)[1]
 
+    def injected(self, body, args=COMPUTE, code=2):
+        script = """
+import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv.pop(1))
+import install
+root = Path.home() / '.agents/skills'
+""" + body + """
+try:
+    sys.exit(install.main())
+except (OSError, ValueError) as exc:
+    print(exc, file=sys.stderr)
+    sys.exit(2)
+"""
+        return self.cli(*args, code=code, command=[
+            sys.executable, "-B", "-c", script, str(self.repo / "scripts")])
+
+
+class Profiles(InstallerCase):
     def test_preview_check_and_counts(self):
         for profile, count in (("workstation", 29), ("macbook", 27), ("compute", 9)):
             args = ["--profile", profile]
@@ -144,7 +163,7 @@ class Profiles(unittest.TestCase):
         self.assertTrue(first.exists())
         self.assertEqual("private edit", last.read_text())
         last.unlink()
-        first.chmod(0o600)
+        first.chmod((first.stat().st_mode & 0o777) ^ 0o200)
         self.cli("--rollback", tx, code=2)
         self.assertTrue((self.cursor / "pueue/SKILL.md").exists())
 
@@ -390,23 +409,6 @@ class Profiles(unittest.TestCase):
         finally:
             os.close(fd)
 
-    def injected(self, body, args=COMPUTE, code=2):
-        script = """
-import os, sys
-from pathlib import Path
-sys.path.insert(0, sys.argv.pop(1))
-import install
-root = Path.home() / '.agents/skills'
-""" + body + """
-try:
-    sys.exit(install.main())
-except (OSError, ValueError) as exc:
-    print(exc, file=sys.stderr)
-    sys.exit(2)
-"""
-        return self.cli(*args, code=code, command=[
-            sys.executable, "-B", "-c", script, str(self.repo / "scripts")])
-
     def test_abrupt_exit_leaves_one_identifiable_stage_per_client(self):
         out = self.injected("""
 rename = os.rename
@@ -487,6 +489,230 @@ os.rename = fail
             self.assertEqual((REPO / "skills/engineering" / name / "SKILL.md").read_bytes(),
                              (self.root / name / "SKILL.md").read_bytes())
         self.assertFalse(list(self.root.parent.glob(".curated-*")))
+
+
+class Antigravity(InstallerCase):
+    args = [*COMPUTE, "--tool", "agy"]
+
+    def setUp(self):
+        super().setUp()
+        self.config = self.home / ".gemini/config/skills.json"
+        self.receipt = self.state / "installed.json"
+        self.catalog = json.loads((REPO / "manifest.json").read_text())
+        self.selection = sorted(self.catalog["profiles"]["compute"]["include"])
+
+    def manifest(self, names):
+        return {"entries": [{"path": str(self.root), "include_only": names}]}
+
+    def test_preview_and_combined_install_use_one_root(self):
+        args = [*self.args, "--tool", "codex", "--tool", "agy"]
+        self.assertIn("Changes: 10\n", self.cli(*args, "--dry-run"))
+        self.cli(*args, "--check", code=1)
+        self.assertEqual([], list(self.home.iterdir()))
+        tx = self.install(*args)
+        self.assertEqual(self.manifest(self.selection), json.loads(self.config.read_bytes()))
+        self.assertEqual(0o600, self.config.stat().st_mode & 0o777)
+        self.assertEqual(self.selection, sorted(p.name for p in self.root.iterdir()))
+        self.assertFalse((self.config.parent / "skills").exists())
+        self.assertEqual(10, len(json.loads(self.receipt.read_text())))
+        self.cli(*args, "--check")
+        self.cli(*COMPUTE, "--check")
+        self.cli("--rollback", tx)
+        self.assertFalse(self.config.parent.parent.exists())
+        self.assertFalse(self.root.exists())
+        self.assertEqual({}, json.loads(self.receipt.read_text()))
+
+    def test_all_accepts_explicit_agy_without_double_install(self):
+        args = [*self.args, "--tool", "all", "--cursor-scope", "user"]
+        self.assertIn("Changes: 29\n", self.cli(*args, "--dry-run"))
+        self.assertEqual([], list(self.home.iterdir()))
+
+    def test_existing_shared_tree_is_unchanged_by_manifest_and_rollback(self):
+        self.install("--profile", "workstation")
+        extra = self.root / "third-party"
+        extra.mkdir()
+        (extra / "SKILL.md").write_text("unrelated")
+        other = self.home / "provider-owned"
+        self.env["GEMINI_HOME"] = str(other)
+        self.config.parent.mkdir(parents=True)
+        original = self.receipt.read_bytes()
+        packages = {p: p.stat().st_ino for p in self.root.rglob("*")}
+        args = ["--tool", "agy", "--profile", "macbook", "--manifest-only", "--agy-exclude", "handoff"]
+        self.assertIn(f"add {self.config}\nChanges: 1\n", self.cli(*args, "--dry-run"))
+        tx = self.install(*args)
+        skip = set(self.catalog["profiles"]["macbook"]["exclude"]) | {"handoff"}
+        expected = sorted({Path(p).name for p in self.catalog["skills"]} - skip)
+        self.assertEqual(self.manifest(expected), json.loads(self.config.read_bytes()))
+        self.cli(*args, "--check")
+        self.assertIn("Changes: 1\n", self.cli("--rollback", tx, "--dry-run"))
+        self.cli("--rollback", tx)
+        self.assertEqual(original, self.receipt.read_bytes())
+        self.assertEqual(packages, {p: p.stat().st_ino for p in self.root.rglob("*")})
+        self.assertTrue(self.config.parent.is_dir())
+        self.assertFalse(self.config.exists())
+        self.assertFalse(other.exists())
+
+    def test_manifest_only_rejects_package_changes_and_unsafe_combinations(self):
+        self.cli(*self.args, "--manifest-only", code=2)
+        self.assertFalse(self.root.exists())
+        self.install(*COMPUTE)
+        for flags in [("--prune",), ("--tool", "cursor"), ("--tool", "all")]:
+            self.cli(*self.args, "--manifest-only", *flags, code=2)
+        self.cli(*COMPUTE, "--manifest-only", code=2)
+        self.cli(*COMPUTE, "--agy-exclude", "handoff", code=2)
+        self.cli(*self.args, "--scope", "repo", code=2)
+        self.cli(*self.args, "--scope", "legacy", code=2)
+        self.cli(*self.args, "--agy-exclude", "research", code=2)
+        self.cli(*self.args, *[v for name in self.selection for v in ("--agy-exclude", name)], code=2)
+        (self.root / "skill.md").write_text("root file masks this collection")
+        self.cli(*self.args, code=2)
+        self.assertFalse(self.config.exists())
+
+    def test_merge_refresh_and_restore_keep_personal_settings_and_modes(self):
+        self.config.parent.mkdir(parents=True)
+        personal = {"inherits": [{"path": "../shared/skills.json", "exclude": ["one"]}],
+                    "entries": [{"path": "~/其他", "include_only": ["two"]}], "custom": {"a": True}}
+        original = json.dumps(personal, ensure_ascii=False).encode()
+        self.config.write_bytes(original)
+        self.config.chmod(0o640)
+        tx = self.install(*self.args)
+        first = self.config.read_bytes()
+        personal["entries"].extend(self.manifest(self.selection)["entries"])
+        self.assertEqual(personal, json.loads(first))
+        self.assertEqual(0o640, self.config.stat().st_mode & 0o777)
+        refresh = self.install(*self.args, "--agy-exclude", "handoff")
+        personal["entries"][-1]["include_only"].remove("handoff")
+        self.assertEqual(personal, json.loads(self.config.read_bytes()))
+        self.cli("--rollback", tx, code=2)
+        self.cli("--rollback", refresh)
+        self.assertEqual(first, self.config.read_bytes())
+        self.cli("--rollback", tx)
+        self.assertEqual(original, self.config.read_bytes())
+        self.assertEqual(0o640, self.config.stat().st_mode & 0o777)
+        self.assertNotIn(str(self.config), json.loads(self.receipt.read_text()))
+
+    def test_identical_personal_entry_is_not_adopted(self):
+        self.config.parent.mkdir(parents=True)
+        original = json.dumps(self.manifest(self.selection)).encode()
+        self.config.write_bytes(original)
+        tx = self.install(*self.args)
+        self.assertNotIn(str(self.config), json.loads(self.receipt.read_text()))
+        self.cli(*self.args, "--agy-exclude", "handoff", code=2)
+        self.cli("--rollback", tx)
+        self.assertEqual(original, self.config.read_bytes())
+
+    def test_damaged_or_ambiguous_configs_stop_all_targets(self):
+        self.config.parent.mkdir(parents=True)
+        candidates = ["{", "[]", '{"entries": [], "entries": []}', '{"test": NaN}',
+                      '{"entries": {}}', '{"inherits":[{"path":0}]}', '{"entries":[{}]}',
+                      '{"entries":[{"path":"x","exclude":1}]}',
+                      '{"entries":[{"path":"x","include_only":[{}]}]}',
+                      '{"entries":[{"path":"~/.agents/skills/"}]}',
+                      '{"entries":[{"path":"../../.agents/skills"}]}',
+                      json.dumps({"entries": self.manifest(self.selection)["entries"] * 2})]
+        for body in candidates:
+            with self.subTest(body=body):
+                self.config.write_text(body)
+                self.cli(*self.args, "--tool", "claude", code=2)
+                self.assertFalse(self.root.exists())
+                self.assertFalse((self.home / ".claude").exists())
+                self.assertEqual(body, self.config.read_text())
+
+    def test_manifest_and_parent_symlinks_are_refused(self):
+        other = self.base / "other"
+        other.mkdir()
+        self.config.parent.parent.mkdir()
+        self.config.parent.symlink_to(other)
+        self.cli(*self.args, code=2)
+        self.config.parent.unlink()
+        self.config.parent.mkdir()
+        self.config.symlink_to(other / "settings")
+        self.cli(*self.args, code=2)
+        self.assertFalse(self.root.exists())
+        self.assertEqual([], list(other.iterdir()))
+
+    def test_development_links_keep_a_regular_manifest(self):
+        args = [*self.args, "--method", "symlink"]
+        self.install(*args)
+        self.assertFalse(self.config.is_symlink())
+        self.assertTrue((self.root / "handoff").is_symlink())
+        self.cli(*args, "--manifest-only", "--check")
+
+    def test_user_edit_blocks_refresh_and_rollback(self):
+        tx = self.install(*self.args)
+        self.config.write_text('{"custom": "do not overwrite"}')
+        self.cli(*self.args, code=2)
+        self.cli("--rollback", tx, code=2)
+        self.assertEqual('{"custom": "do not overwrite"}', self.config.read_text())
+        self.assertTrue((self.root / "handoff").exists())
+
+    def test_rollback_allowlist_does_not_extend_to_other_gemini_files(self):
+        tx = self.install(*self.args)
+        other = self.config.with_name("unrelated.json")
+        other.write_bytes(self.config.read_bytes())
+        other.chmod(0o600)
+        result = self.injected("""
+import json
+folder = install.STATE / sys.argv[-1]
+record = folder / 'plan.json'
+plan = install.read_json(record)
+plan['changes'][0]['path'] = str(install.AGY.with_name('unrelated.json'))
+record.write_text(json.dumps(plan))
+seal = folder / 'seal.json'
+seal.write_text(json.dumps(dict(digest=install.digest(record), count=len(plan['changes']))))
+""", args=["--rollback", tx])
+        self.assertIn("rollback target outside", result)
+        self.assertEqual(self.config.read_bytes(), other.read_bytes())
+        self.assertTrue((self.root / "handoff").exists())
+
+    def test_racing_user_file_survives_and_packages_are_undone(self):
+        self.injected("""
+link = os.link
+def add(src, dst, **kwargs):
+    if dst == install.AGY:
+        dst.write_text("another writer")
+    link(src, dst, **kwargs)
+os.link = add
+""", args=self.args)
+        self.assertEqual("another writer", self.config.read_text())
+        self.assertFalse(self.root.exists())
+        self.assertFalse(self.receipt.exists())
+
+    def test_receipt_failure_undoes_manifest_refresh(self):
+        self.install(*self.args)
+        original = self.config.read_bytes()
+        prior = self.receipt.read_bytes()
+        result = self.injected("""
+replace = os.replace
+def fail(src, dst):
+    if dst == install.RECEIPT:
+        raise OSError("simulated receipt failure")
+    if dst == install.AGY:
+        assert dst.is_file()
+    replace(src, dst)
+os.replace = fail
+""", args=[*self.args, "--agy-exclude", "handoff"])
+        self.assertIn("simulated receipt failure", result)
+        self.assertEqual(original, self.config.read_bytes())
+        self.assertEqual(prior, self.receipt.read_bytes())
+        self.assertFalse(list(self.state.glob(".installed.json-*")))
+        self.cli(*self.args, "--check")
+
+    def test_edit_to_open_file_during_refresh_is_preserved(self):
+        self.install(*self.args)
+        result = self.injected("""
+replace = os.replace
+def edit(src, dst):
+    if dst == install.AGY and src.name == 'new':
+        with dst.open('w') as stream:
+            replace(src, dst)
+            stream.write('concurrent edit')
+    else:
+        replace(src, dst)
+os.replace = edit
+""", args=[*self.args, "--agy-exclude", "handoff"])
+        self.assertIn("changed during replacement", result)
+        self.assertEqual("concurrent edit", self.config.read_text())
 
 
 if __name__ == "__main__":
