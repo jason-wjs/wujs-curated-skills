@@ -75,9 +75,12 @@ class Admission(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.cli(action)
         self.cli("release lo one --verified-idle --outcome failed")
+        self.now += 1
         with self.assertRaises(ValueError):
             self.ask("one")
-        self.cli("claim lo two --observed 200 --free X")
+        with self.assertRaisesRegex(ValueError, "release since snapshot"):
+            self.cli("claim lo two --observed 200 --free X")
+        self.cli("claim lo two --observed 201 --free X")
         self.assertEqual(len(self.cli("status")["jobs"]), 1)
         self.assertEqual(len(self.cli("status --all")["jobs"]), 2)
 
@@ -89,6 +92,67 @@ class Admission(unittest.TestCase):
         for observed in (69, 101):
             with self.assertRaises(ValueError):
                 self.cli(f"plan a --observed {observed} --free X")
+
+    def test_held_needs_evidence_and_early_eta_wins(self):
+        self.ask("busy", 800, extra="--eligible Y")
+        self.cli("claim lo busy --observed 100 --free Y")
+        self.ask("pair", 110, 2, "hi")
+        self.ask("long", 250)
+        self.ask("short", 10)
+        base = "plan a --observed 100 --free X"
+        with self.assertRaisesRegex(ValueError, "reconcile held"):
+            self.cli(base + " Y")
+        self.assertIn("wait", self.cli(base)["plan"]["short"])
+        slots = self.cli(base + " --eta Y=150")["plan"]
+        self.assertEqual(slots["pair"]["start"], 150)
+        self.assertEqual(slots["short"]["start"], 100)
+        self.assertGreater(slots["long"]["start"], 150)
+        self.now = 920
+        slots = self.cli("plan a --observed 920 --free X --eta Y=970")["plan"]
+        self.assertEqual(slots["short"]["start"], 920)
+        self.assertEqual(slots["pair"]["start"], 970)
+
+    def test_missing_alternate_blocks_false_gap(self):
+        self.ask("pair", count=2, owner="hi")
+        self.ask("low", extra="--eligible X")
+        jobs = self.cli("status")["jobs"]
+        jobs[0]["eligible"].append("W")
+        self.config["hosts"]["a"].append("W")
+        slots = pool.schedule(self.config, jobs, "a", 100, ["X"], {"Y": 250})
+        self.assertIn("wait", slots["low"])
+
+    def test_tight_deadline_does_not_poison_known_gap(self):
+        self.ask("pair", 500, 2, "hi")
+        self.cli("request hi tight a --seconds 120 --count 1 --until 255")
+        self.ask("short", 25)
+        slots = self.cli("plan a --observed 100 --free X --eta Y=150")["plan"]
+        self.assertEqual(slots["tight"]["wait"], "deadline infeasible")
+        self.assertEqual(slots["short"]["start"], 100)
+
+    def test_prefer_unpinned_and_failed_guard(self):
+        self.ask("first", owner="hi")
+        self.ask("control", extra="--eligible X")
+        first = self.cli("claim hi first --observed 100 --free X Y")
+        self.assertEqual(first["devices"], ["Y"])
+        with self.assertRaises(ValueError):
+            self.cli("release hi first --verified-no-launch --outcome done")
+        self.cli("release hi first --verified-no-launch --outcome failed")
+
+    def test_reprioritize_without_replacing_holds(self):
+        self.ask("busy", extra="--eligible X")
+        grant = self.cli("claim lo busy --observed 100 --free X")
+        self.ask("queued")
+        self.ask("other", owner="hi")
+        cfg = self.file.with_name("policy.json")
+        self.config["owners"]["hi"]["rank"] = 3
+        cfg.write_text(json.dumps(self.config))
+        self.cli(f"policy {cfg}")
+        self.assertEqual(self.cli("status")["jobs"][0], grant)
+        self.assertEqual(self.cli("plan a --observed 100 --free Y")["plan"]["queued"]["start"], 100)
+        del self.config["owners"]["lo"]
+        cfg.write_text(json.dumps(self.config))
+        with self.assertRaises(ValueError):
+            self.cli(f"policy {cfg}")
 
     def test_deadlines(self):
         for seconds in (0, -1, 1691):

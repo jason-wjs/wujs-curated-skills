@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 import sys
+import tempfile
 import time
 
 
@@ -69,15 +70,14 @@ def schedule(config, jobs, host, now, free, eta):
         if job["host"] != host:
             continue
         if job["state"] == "held":
-            # An estimate can protect a future start, never free a held device.
-            for d in job["devices"]:
-                available.pop(d, None)
-                if job["end"] > now:
-                    available[d] = max(job["end"], eta.get(d, 0))
+            # An upper runtime bound cannot establish a safe backfill gap.
+            check(not set(job["devices"]).intersection(free),
+                  "reconcile held device first")
         elif job["state"] == "ready":
             pending.append(job)
     # Input is in submission order. Python's stable sort preserves FIFO ties.
-    for job in sorted(pending, key=lambda j: owners[j["owner"]]["rank"]):
+    pending.sort(key=lambda j: owners[j["owner"]]["rank"])
+    for index, job in enumerate(pending):
         key = job["id"]
         duration = job["seconds"] + config["margin"]
         cutoff = min(job["until"], owners[job["owner"]]["until"])
@@ -94,16 +94,20 @@ def schedule(config, jobs, host, now, free, eta):
             choices = [d for d in eligible if available[d] <= start and
                        all(end <= a or start >= b for a, b in slots[d])]
             if len(choices) >= job["count"]:
-                selected = choices[:job["count"]]
+                # Preserve pinned controls when equally early alternatives exist.
+                pinned = [j["eligible"][0] for j in pending[index + 1:] if len(j["eligible"]) == 1]
+                selected = sorted(choices, key=pinned.count)[:job["count"]]
                 results[key] = dict(start=start, end=end, devices=selected)
                 for d in selected:
                     slots[d].append((start, end))
                 break
 
+        unknown = len(eligible) < len(job["eligible"])
         if key not in results:
-            results[key] = {"wait": "no confirmed joint window"}
-            # A partial observation must not let a lower rank take the
-            # only known free member of an unresolved gang.
+            results[key] = {"wait": "no confirmed joint window" if unknown else "deadline infeasible"}
+        if unknown and results[key].get("start") != now:
+            # An omitted card could complete the gang earlier than the known
+            # subset. Keep the overlap protected until the snapshot improves.
             for d in eligible:
                 available.pop(d)
     return results
@@ -126,6 +130,14 @@ def run(db, args, clock=time.time):
         config = validate(json.loads(db.execute("SELECT config FROM pool").fetchone()[0]))
         owners = config["owners"]
         jobs = {k: json.loads(j) for k, j in db.execute("SELECT id,body FROM jobs ORDER BY seq")}
+        if op == "policy":
+            new = validate(json.loads(args.config.read_text(), object_pairs_hook=unique))
+            check(new["hosts"] == config["hosts"] and new["margin"] == config["margin"],
+                  "only owner policies may change")
+            active = {j["owner"] for j in jobs.values() if j["state"] in ("ready", "held")}
+            check(active <= new["owners"].keys(), "cannot remove an active owner")
+            db.execute("UPDATE pool SET config=?", (json.dumps(new),))
+            return new
         if op == "status":
             visible = [j for j in jobs.values() if args.all or j["state"] not in ("done", "cancelled", "failed")]
             return dict(now=now, config=config, jobs=visible)
@@ -154,6 +166,9 @@ def run(db, args, clock=time.time):
         if op in ("plan", "claim"):
             host = args.host if op == "plan" else job["host"]
             check(0 <= now - args.observed <= 30, "need a fresh controller observation")
+            check(not any(j["host"] == host and j.get("closed", -1) >= args.observed
+                          and j["state"] in ("failed", "done") for j in jobs.values()),
+                  "release since snapshot; observe again after the release second")
             eta = unique(tuple(v.split("=", 1)) for v in args.eta)
             plan = schedule(config, jobs.values(), host, now, args.free,
                             {k: integer(int(v)) for k, v in eta.items()})
@@ -167,7 +182,8 @@ def run(db, args, clock=time.time):
             check(job["state"] == "ready", "only ready jobs can be cancelled")
             job.update(state="cancelled", closed=now)
         elif op == "release":
-            check(job["state"] == "held" and args.verified_idle, "verify physical release first")
+            check(job["state"] == "held", "only held jobs can be released")
+            check(args.verified_idle or args.outcome == "failed", "verify idle for successful handback")
             job.update(state=args.outcome, closed=now)
         db.execute("UPDATE jobs SET body=? WHERE id=?", (json.dumps(job), key))
         return job
@@ -177,7 +193,8 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("database", type=Path)
     commands = cli.add_subparsers(dest="action", required=True)
-    commands.add_parser("init").add_argument("config", type=Path)
+    for name in ("init", "policy"):
+        commands.add_parser(name).add_argument("config", type=Path)
     commands.add_parser("status").add_argument("--all", action="store_true")
     for name in ("request", "plan", "claim", "cancel", "release"):
         sub = commands.add_parser(name)
@@ -195,7 +212,9 @@ def parser():
             sub.add_argument("--free", nargs="+", default=[])
             sub.add_argument("--eta", nargs="+", default=[])
         if name == "release":
-            sub.add_argument("--verified-idle", action="store_true", required=True)
+            proof = sub.add_mutually_exclusive_group(required=True)
+            proof.add_argument("--verified-idle", action="store_true")
+            proof.add_argument("--verified-no-launch", action="store_true")
             sub.add_argument("--outcome", choices=["done", "failed"], required=True)
     return cli
 
@@ -205,11 +224,30 @@ def main():
     os.umask(0o077)
     if args.action == "init":
         config = validate(json.loads(args.config.read_text(), object_pairs_hook=unique))
-        args.database.touch(exist_ok=False)
-    mode = "ro" if args.action in ("plan", "status") else "rw"
-    db = sqlite3.connect(args.database.absolute().as_uri() + "?mode=" + mode, uri=True)
+        # Publish only a committed database. link() cannot replace a live board.
+        with tempfile.TemporaryDirectory(dir=args.database.parent) as tmp:
+            source = Path(tmp) / "new.db"
+            db = sqlite3.connect(source)
+            try:
+                init(db, config)
+            finally:
+                db.close()
+            os.link(source, args.database)
+        print(json.dumps(config))
+        return
+    reading = args.action in ("plan", "status")
+    uri = args.database.absolute().as_uri()
     try:
-        result = init(db, config) if args.action == "init" else run(db, args)
+        db = sqlite3.connect(uri + "?mode=rw", uri=True)
+    except sqlite3.OperationalError:
+        if not reading:
+            raise
+        db = sqlite3.connect(uri + "?mode=ro", uri=True)
+    try:
+        if reading:
+            # SQLite may recover a hot journal, but application SQL stays read-only.
+            db.execute("PRAGMA query_only=ON")
+        result = run(db, args)
         print(json.dumps(result, ensure_ascii=False))
     finally:
         db.close()

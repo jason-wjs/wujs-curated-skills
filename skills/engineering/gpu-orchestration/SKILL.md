@@ -34,8 +34,8 @@ from chat, a low utilization sample, a vanished PID or an expired estimate.
    capacity to the training pipeline within the assigned scope.
 2. At a natural boundary confirm handback, check the grant and recheck device
    identity, external processes, memory, host pressure, disk, thermal limits and
-   competing waiters **inside the existing launch guard**. Acquire the full set
-   or unwind. Keep the original guard through worker exit. Unknown evidence
+   competing waiters **inside the existing launch guard**. Use nonblocking locks in stable device order.
+   Acquire the full set or unwind. Keep the original guard through worker exit. Unknown evidence
    blocks a new start. Never bypass site policy or replace a live lock protocol.
 3. No forced preemption. Early handback requires explicit job permission,
    a verified restorable checkpoint and a cooperative stop. On disconnect,

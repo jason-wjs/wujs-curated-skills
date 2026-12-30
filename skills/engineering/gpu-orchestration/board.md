@@ -2,9 +2,9 @@
 
 Use [pool.py](scripts/pool.py) with Python 3.9+ and SQLite on **one trusted
 controller**. Every participant calls the same script and local database
-there, over SSH if necessary. Use a private directory on local disk. Never
+there, over SSH if necessary. Use one trusted control account and a private directory (0700) on local disk. Never
 sync a live database or open separate copies on different hosts. Owner names
-prevent mistakes among trusted users, not impersonation. Use a site scheduler
+prevent mistakes among cooperating agents, not impersonation. Use a site scheduler
 for untrusted clients. No commands, credentials or project paths go in jobs.
 
 The board serializes grants among participants. It cannot launch, stop,
@@ -17,9 +17,11 @@ to the board. Allow a new launch only after both a grant and physical admission.
 
 Use stable visible device IDs. Lower rank wins, ties follow submission order.
 Times are controller Unix seconds. Owner `until` is a hard finish limit for
-new work. Choose one window with constant ranks. At a policy change stop new
-admissions, reconcile all work and hand off explicitly before switching
-boards. Never run overlapping authorities. The following synthetic example
+new work. Only the authorized coordinator may run `policy updated.json`
+with the full config to update ranks and cutoffs on the same database.
+It preserves current grants and individual request deadlines. Recheck
+waiting jobs against the new policy. Device inventory and margin remain
+fixed. Never run overlapping authorities. The following synthetic example
 runs in a new private directory. Replace the example IDs and bounds.
 
 ```bash
@@ -45,8 +47,11 @@ in seconds. The pool adds a positive handoff margin.
 ## Admit at the next boundary
 
 Start the observation clock on the controller **before** checking the host.
-Pass all freshly confirmed free devices for that host and conservative future
-ETAs for known busy ones. Omit unknown devices. ETAs never authorize launch.
+Pass all confirmed free devices for that host. A busy device's `--eta` is
+the **earliest** plausible release (a lower bound), unlike the upper bound
+on job time. If uncertain, omit it. Never substitute the held job's timeout.
+ETAs never authorize launch. After a release, start a new observation in a
+later second. A held device reported free requires reconciliation.
 A missing joint window can block lower work on overlapping devices, so refresh
 the snapshot and resolve missing evidence. Wait for readiness outside the queue.
 
@@ -60,7 +65,10 @@ python3 "$pool" "$db" claim trial check --observed "$observed" --free A --eta B=
 Only a successful `claim` returning `held` grants the returned set. Recheck
 the exact set under compatible host locks immediately. Respect the returned
 absolute end including cleanup. If startup is delayed or guard checks fail,
-do not launch. Reconcile and close the failed attempt. If an external process
+do not launch. Acquire physical locks in a stable device order with
+nonblocking attempts. Unwind the entire set on contention. If no worker
+started and all of this attempt's locks are clear, close the attempt with
+`release OWNER ID --verified-no-launch --outcome failed`. If an external process
 holds a device, withhold it from new observations until resolved. If the
 controller is unavailable, existing jobs continue and new board starts wait.
 
@@ -70,3 +78,9 @@ or use `failed`. The flag is a human or launcher attestation. Record scientific
 validation separately. Held jobs never expire into free space. On a crash or
 overrun inspect the launcher, PID with start time, scheduler, device processes,
 locks and artifacts. Leave uncertain claims held. Keep closed IDs for audit.
+
+
+Inspect overdue grants and old ready requests at handoff. Reconcile with the
+owner or authorized successor. Cancel abandoned ready work only with that
+authority. Recovery may let SQLite roll back interrupted transactions on
+open. Never delete a journal or recreate a database to clear a conflict.
