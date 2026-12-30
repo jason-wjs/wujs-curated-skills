@@ -32,6 +32,7 @@ answer or another relevant choice in that situation. A profile represents
 a fresh installation. Personal exclusions and leftover copies can change
 the actual menu.
 
+- G01 covers short backfill, simultaneous admission and uncertain handoff.
 - O01–O06 cover review, cleanup, remote handoff, queue recovery, skill
   maintenance and resumption. T04 covers PID reuse. T05 distinguishes
   access, transport and job state.

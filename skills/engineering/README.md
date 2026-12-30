@@ -11,6 +11,7 @@ tracker entries when these are part of the requested deliverable.
 - **[deslop](./deslop/SKILL.md)** — Use when simplifying a diff or checking whether defensive branches, unused code or fallbacks can safely be removed.
 - **[diagnosing-bugs](./diagnosing-bugs/SKILL.md)** — Use when investigating a hard-to-reproduce bug, an unclear root cause, or a performance regression.
 - **[domain-modeling](./domain-modeling/SKILL.md)** — Use when resolving domain terminology or documenting a consequential architecture decision.
+- **[gpu-orchestration](./gpu-orchestration/SKILL.md)** — Use when scheduling competing GPU experiments, coordinating multi-card handoffs, or improving useful throughput within a shared accelerator budget.
 - **[improve-codebase-architecture](./improve-codebase-architecture/SKILL.md)** — Use when assessing architectural friction or proposing a concrete refactor.
 - **[research](./research/SKILL.md)** — Use when gathering source-backed technical findings or checking whether an experiment supports a claim.
 - **[tdd](./tdd/SKILL.md)** — Use when the user requests test-first development or a red-green-refactor workflow.

@@ -38,6 +38,7 @@ This approach follows OpenAI’s
 - **[deslop](./skills/engineering/deslop/SKILL.md)** — Use when simplifying a diff or checking whether defensive branches, unused code or fallbacks can safely be removed.
 - **[diagnosing-bugs](./skills/engineering/diagnosing-bugs/SKILL.md)** — Use when investigating a hard-to-reproduce bug, an unclear root cause, or a performance regression.
 - **[domain-modeling](./skills/engineering/domain-modeling/SKILL.md)** — Use when resolving domain terminology or documenting a consequential architecture decision.
+- **[gpu-orchestration](./skills/engineering/gpu-orchestration/SKILL.md)** — Use when scheduling competing GPU experiments, coordinating multi-card handoffs, or improving useful throughput within a shared accelerator budget.
 - **[improve-codebase-architecture](./skills/engineering/improve-codebase-architecture/SKILL.md)** — Use when assessing architectural friction or proposing a concrete refactor.
 - **[research](./skills/engineering/research/SKILL.md)** — Use when gathering source-backed technical findings or checking whether an experiment supports a claim.
 - **[tdd](./skills/engineering/tdd/SKILL.md)** — Use when the user requests test-first development or a red-green-refactor workflow.
@@ -109,7 +110,7 @@ bash scripts/install.sh --profile macbook --tool codex --tool cursor --cursor-sc
 bash scripts/install.sh --profile compute --dry-run
 ```
 
-The workstation, macbook and compute profiles manage 29, 27 and 9 skills.
+The workstation, macbook and compute profiles manage 30, 28 and 10 skills.
 They leave excluded packages in place. Inspect the actions, apply in an idle window
 without `--dry-run`, then use `--check`. Keep the rollback ID on that host.
 The full-catalog tool commands also remain available.

@@ -70,7 +70,7 @@ except (OSError, ValueError) as exc:
 
 class Profiles(InstallerCase):
     def test_preview_check_and_counts(self):
-        for profile, count in (("workstation", 29), ("macbook", 27), ("compute", 9)):
+        for profile, count in (("workstation", 30), ("macbook", 28), ("compute", 10)):
             args = ["--profile", profile]
             self.assertIn(f"Changes: {count}\n", self.cli(*args, "--dry-run"))
             self.cli(*args, "--check", code=1)
@@ -121,7 +121,7 @@ class Profiles(InstallerCase):
         self.cli("--rollback", tx, "--dry-run")
         self.assertEqual(before, {p: p.stat().st_mtime_ns for p in self.home.rglob("*")})
         for root in (self.root, self.cursor):
-            self.assertEqual(9, len(list(root.iterdir())))
+            self.assertEqual(10, len(list(root.iterdir())))
             self.assertTrue((root / "codebase-design/DEEPENING.md").is_file())
             self.assertFalse((root / "writing").exists())
         self.cli("--rollback", tx)
@@ -179,7 +179,7 @@ class Profiles(InstallerCase):
         saved.write_text("damaged")
         self.cli("--rollback", tx, code=2)
         self.assertEqual("new", (path / "SKILL.md").read_text())
-        self.assertEqual(9, len(list(self.root.iterdir())))
+        self.assertEqual(10, len(list(self.root.iterdir())))
 
     def test_linked_parents_and_nested_links_refused(self):
         self.root.parent.mkdir()
@@ -383,7 +383,7 @@ class Profiles(InstallerCase):
         data["changes"].pop()
         plan.write_text(json.dumps(data))
         self.assertIn("damaged rollback plan", self.cli("--rollback", tx, code=2))
-        self.assertEqual(9, len(list(self.root.iterdir())))
+        self.assertEqual(10, len(list(self.root.iterdir())))
 
     def test_shared_directory_mode_survives_update(self):
         self.fixture()
@@ -506,7 +506,7 @@ class Antigravity(InstallerCase):
 
     def test_preview_and_combined_install_use_one_root(self):
         args = [*self.args, "--tool", "codex", "--tool", "agy"]
-        self.assertIn("Changes: 10\n", self.cli(*args, "--dry-run"))
+        self.assertIn(f"Changes: {len(self.selection) + 1}\n", self.cli(*args, "--dry-run"))
         self.cli(*args, "--check", code=1)
         self.assertEqual([], list(self.home.iterdir()))
         tx = self.install(*args)
@@ -514,7 +514,7 @@ class Antigravity(InstallerCase):
         self.assertEqual(0o600, self.config.stat().st_mode & 0o777)
         self.assertEqual(self.selection, sorted(p.name for p in self.root.iterdir()))
         self.assertFalse((self.config.parent / "skills").exists())
-        self.assertEqual(10, len(json.loads(self.receipt.read_text())))
+        self.assertEqual(len(self.selection) + 1, len(json.loads(self.receipt.read_text())))
         self.cli(*args, "--check")
         self.cli(*COMPUTE, "--check")
         self.cli("--rollback", tx)
@@ -524,7 +524,7 @@ class Antigravity(InstallerCase):
 
     def test_all_accepts_explicit_agy_without_double_install(self):
         args = [*self.args, "--tool", "all", "--cursor-scope", "user"]
-        self.assertIn("Changes: 29\n", self.cli(*args, "--dry-run"))
+        self.assertIn(f"Changes: {3 * len(self.selection) + 2}\n", self.cli(*args, "--dry-run"))
         self.assertEqual([], list(self.home.iterdir()))
 
     def test_existing_shared_tree_is_unchanged_by_manifest_and_rollback(self):

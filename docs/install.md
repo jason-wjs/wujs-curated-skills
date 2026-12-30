@@ -28,9 +28,9 @@ Use the same options with `--check` to verify a completed migration.
 
 | Profile | Selection | Typical use |
 | --- | --- | --- |
-| `workstation` | All 29 | Development, coordination and writing |
-| `macbook` | 27, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
-| `compute` | 9 named entries | Diagnosis, design, review, tests, cleanup, handoff, queue, transfers and explicit server preparation |
+| `workstation` | All 30 | Development, coordination and writing |
+| `macbook` | 28, skipping `bootstrap-shared-server` and `teach` | Mobile development and research, including the complete writing set |
+| `compute` | 10 named entries | GPU scheduling, diagnosis, design, review, tests, cleanup, handoff, queue, transfers and explicit server preparation |
 
 Profiles default to Codex user scope. Without a profile, specify at least one
 tool and the full catalog is selected. Repeat `--tool` to group targets in one

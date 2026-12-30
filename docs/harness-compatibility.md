@@ -47,8 +47,8 @@ the selected names, paths, descriptions, errors and enabled flags via
 duplicate probe then adds one legacy copy inside that same temporary home
 and reports the paths returned by the client.
 
-With Codex CLI 0.180.0, clean isolated installations returned 29 entries
-on the Linux workstation, 27 on macOS and 9 on the Linux compute host.
+With Codex CLI 0.180.0, clean isolated installations on Linux returned 30 entries
+for workstation, 28 for macbook and 10 for compute.
 A duplicate in the two user roots produced two rows. An enabled native
 entry can still be explicit-only. An upgrade may retain excluded copies
 and personal disablement rules. Inspect both the returned paths and
