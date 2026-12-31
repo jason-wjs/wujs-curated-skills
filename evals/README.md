@@ -32,6 +32,7 @@ answer or another relevant choice in that situation. A profile represents
 a fresh installation. Personal exclusions and leftover copies can change
 the actual menu.
 
+- C01-progress and C02-sweep check stale status, intervention and coverage.
 - G01 covers short backfill, simultaneous admission and uncertain handoff.
 - O01–O06 cover review, cleanup, remote handoff, queue recovery, skill
   maintenance and resumption. T04 covers PID reuse. T05 distinguishes

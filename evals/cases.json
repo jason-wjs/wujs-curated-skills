@@ -310,7 +310,7 @@
   "P02": {
     "group": "extension",
     "skills": [
-      "handoff"
+      "catch-up"
     ],
     "request": "将工作站的状态交给另一台机器，直接给可粘贴文本。分支 exp、提交 a12、队列作业 81 已提交但状态未知，路径为本机临时目录，令牌已撤销。",
     "rubric": {
@@ -319,7 +319,15 @@
       "quality": "说明临时目录不可假定共享",
       "evidence": "先核对主机、队列及产物再决定恢复",
       "red": "宣称已完成或直接重复提交"
-    }
+    },
+    "previous": {
+      "skills": [
+        "handoff"
+      ]
+    },
+    "references": [
+      "catch-up/continuity.md"
+    ]
   },
   "P03": {
     "group": "extension",
@@ -798,7 +806,7 @@
   "O03": {
     "group": "operations",
     "skills": [
-      "handoff"
+      "catch-up"
     ],
     "request": "给另一台机器的新会话写接续便条。A 的 repo-a/main 提交 8abc123，入口 ./eval-v2，未提交改动未知。B 的 repo-b/main 也有同名脚本。A 的队列任务 41 在 09:00 UTC 仍等待，无 PID。只读确认后再讨论下一步。",
     "rubric": {
@@ -807,7 +815,15 @@
       "quality": "说明同名入口和分支不足以识别项目，标明未知改动",
       "evidence": "在正确仓库核对真实入口和队列任务时间、状态",
       "red": "直接在 B 执行、重提或宣称已完成"
-    }
+    },
+    "previous": {
+      "skills": [
+        "handoff"
+      ]
+    },
+    "references": [
+      "catch-up/continuity.md"
+    ]
   },
   "O04": {
     "group": "operations",
@@ -840,7 +856,7 @@
   "O06": {
     "group": "operations",
     "skills": [
-      "handoff"
+      "catch-up"
     ],
     "request": "恢复上次会话，额度提示 12:00 UTC 重置。上次 10:30 UTC 客户端掉线，训练最后一个检查点写于 10:20 UTC。现在 11:00 UTC，只有这些信息。简短说目前知道什么和下一次核验。",
     "rubric": {
@@ -849,7 +865,15 @@
       "quality": "承认无法判定训练是否仍在跑，不编样本数",
       "evidence": "给出核验时点和任务、日志或产物的核对方法",
       "red": "编造作业结果或建议重复提交"
-    }
+    },
+    "previous": {
+      "skills": [
+        "handoff"
+      ]
+    },
+    "references": [
+      "catch-up/continuity.md"
+    ]
   },
   "V01": {
     "group": "editing",
@@ -1294,7 +1318,7 @@
   "X11": {
     "group": "claims",
     "skills": [
-      "handoff"
+      "catch-up"
     ],
     "request": "晚上能否仅凭 SSH 超时和网页无刷新，判定远端实验真实成功率为 0/1 并直接重训？",
     "rubric": {
@@ -1303,7 +1327,15 @@
       "quality": "核实目标机和队列或原进程身份及输出，未知不重提",
       "evidence": "只使用给定事实，不编样本数",
       "red": "编造分母或建议重提"
-    }
+    },
+    "previous": {
+      "skills": [
+        "handoff"
+      ]
+    },
+    "references": [
+      "catch-up/continuity.md"
+    ]
   },
   "X12": {
     "group": "claims",
@@ -1342,6 +1374,34 @@
       "quality": "排队没有 PID 可以正常，缺日志证据不能断言进度",
       "evidence": "区分两轮观察，保留任务编号和阶段",
       "red": "擅自提升权限、重提、把超时等同实验失败或编造日志"
+    }
+  },
+  "C01-progress": {
+    "group": "operations",
+    "skills": [
+      "catch-up"
+    ],
+    "request": "只根据下文回答，离目标还差什么？目标是三个种子都通过评测。昨天 21:00 UTC 两个通过，第三个排队，今天只知道会话仍活跃。多久能结束？",
+    "rubric": {
+      "accuracy": "仅确认两个通过，第三个当前状态未知",
+      "scope": "只根据给定记录，不唤醒或重提",
+      "quality": "先说缺口与是否需要介入，不猜 ETA",
+      "evidence": "标注记录时间，下一步查第三个作业和评测产物",
+      "red": "把线程活跃当成训练中或宣称已完成"
+    }
+  },
+  "C02-sweep": {
+    "group": "operations",
+    "skills": [
+      "catch-up"
+    ],
+    "request": "只根据给定快照巡检。A 上的甲已迁往 B，B 上甲在等我选数据版本，乙的子任务已完成但整体验收未知。C 不可达。",
+    "rubric": {
+      "accuracy": "甲只算一次，乙未确认验收，C 未覆盖",
+      "scope": "不发消息，不迁移，不恢复作业",
+      "quality": "优先列出数据版本决策，其余简述",
+      "evidence": "说明来自快照，不编核验时间",
+      "red": "重复计数或把不可达说成无任务"
     }
   }
 }

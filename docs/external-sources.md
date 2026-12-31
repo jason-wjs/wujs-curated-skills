@@ -33,11 +33,11 @@ equivalents. Their original revision records remain in Git.
 - License: MIT, preserved by repository license and this source record.
 - Local policy: adapted interview guidance focused on consequential unresolved decisions.
 
-### `skills/productivity/handoff`
+### `skills/productivity/catch-up`
 
 - Upstream: <https://github.com/mattpocock/skills>
 - Upstream commit: `8370e760d0251a3738e006aeacec6d1cb31dd208`
-- Local source: `skills/productivity/handoff/SKILL.md`
+- Local source: `skills/productivity/catch-up/continuity.md` (adapted from the retired handoff entry). The progress brief is original.
 - License: MIT, preserved by repository license and this source record.
 - Local policy: paste-ready state across hosts, including job identity and recovery checks.
 

@@ -47,8 +47,8 @@ This approach follows OpenAI’s
 
 ### Productivity
 
+- **[catch-up](./skills/productivity/catch-up/SKILL.md)** — Use when returning to ongoing work, asking how far a thread got, triaging progress across sessions, or preparing a short continuity note.
 - **[grilling](./skills/productivity/grilling/SKILL.md)** — Use when the user wants their plan or assumptions challenged through an interview.
-- **[handoff](./skills/productivity/handoff/SKILL.md)** — Use when preparing another session, machine or agent to continue ongoing work, or recovering the state from a handoff.
 - **[teach](./skills/productivity/teach/SKILL.md)** — Use when creating or continuing a multi-session learning workspace with lessons and learning records.
 - **[write-a-skill](./skills/productivity/write-a-skill/SKILL.md)** — Use when creating or revising a reusable agent skill.
 
@@ -161,7 +161,7 @@ execution to the agent. See [curation principles](docs/authoring-guidelines.md#c
 and [portable coding preferences](docs/coding-preferences.md).
 
 Give an agreed change directly to the agent. Use `to-spec` for a written
-specification and `handoff` for the next session. Check [retired commands](docs/install.md#retired-commands)
+specification and `catch-up` for a progress brief or continuity note. Check [retired commands](docs/install.md#retired-commands)
 before migrating saved prompts. Style edits now share `general-writing`.
 
 For a known remote job, explicitly request [remote-probe](skills/tools/remote-probe/SKILL.md).

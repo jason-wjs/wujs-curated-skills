@@ -31,4 +31,4 @@ If a local file is requested without a convention, use
 Flag any blockers to implementation. Include the location of any saved spec.
 
 A spec describes the target. For current execution state, failed attempts, and
-next-session instructions, use `handoff` instead; reference the spec there.
+next-session instructions, use `catch-up` and link the spec in the note.

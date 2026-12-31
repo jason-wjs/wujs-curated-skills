@@ -1,11 +1,6 @@
----
-name: handoff
-description: "Use when preparing another session, machine or agent to continue ongoing work, or recovering the state from a handoff."
----
+# Continuity across sessions
 
-# Handoff
-
-For a short catch-up, give the goal, latest verified change, unresolved
+For a transfer note, give the goal, latest verified change, unresolved
 blocker and next check. For another agent, add decisions, granted authority,
 exclusions, failed approaches worth skipping and how to verify completion.
 Keep essential text in chat. A local file helps across hosts only if shared.

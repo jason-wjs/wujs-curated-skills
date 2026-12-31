@@ -82,10 +82,10 @@ class Profiles(InstallerCase):
         custom = self.home / "other codex"
         self.env["CODEX_HOME"] = str(custom)
         other = custom / "skills"
-        for name in ("handoff", "foreign", "paper-writing"):
+        for name in ("catch-up", "foreign", "paper-writing"):
             (other / name).mkdir(parents=True)
             (other / name / "SKILL.md").write_text("private")
-        warning = "possible duplicate Codex skills in codex:legacy: handoff"
+        warning = "possible duplicate Codex skills in codex:legacy: catch-up"
         out = self.cli(*COMPUTE, "--dry-run")
         self.assertIn(warning + "\n", out)
         self.assertFalse(self.root.exists())
@@ -93,8 +93,8 @@ class Profiles(InstallerCase):
         self.assertIn(warning, self.cli(*COMPUTE, "--check"))
         self.assertNotIn("duplicate", self.cli(*COMPUTE, "--tool", "claude", "--dry-run"))
         self.assertIn("codex:user:", self.cli(*COMPUTE, "--scope", "repo", "--dry-run"))
-        self.assertEqual("private", (other / "handoff/SKILL.md").read_text())
-        self.assertNotEqual("private", (self.root / "handoff/SKILL.md").read_text())
+        self.assertEqual("private", (other / "catch-up/SKILL.md").read_text())
+        self.assertNotEqual("private", (self.root / "catch-up/SKILL.md").read_text())
 
     def test_macbook_preserves_foreign_and_excluded_skills(self):
         for name in ("teach", "foreign"):
@@ -131,8 +131,8 @@ class Profiles(InstallerCase):
 
     def test_baseline_adoption_receipt_and_permissions(self):
         self.fixture()
-        src = self.repo / "skills/productivity/handoff"
-        path = self.root / "handoff"
+        src = self.repo / "skills/productivity/catch-up"
+        path = self.root / "catch-up"
         path.parent.mkdir(parents=True)
         shutil.copytree(src, path)
         entry = path / "SKILL.md"
@@ -168,11 +168,11 @@ class Profiles(InstallerCase):
         self.assertTrue((self.cursor / "pueue/SKILL.md").exists())
 
     def test_altered_backup_refused_before_rollback(self):
-        path = self.root / "handoff"
+        path = self.root / "catch-up"
         path.parent.mkdir(parents=True)
-        shutil.copytree(REPO / "skills/productivity/handoff", path)
+        shutil.copytree(REPO / "skills/productivity/catch-up", path)
         self.fixture()
-        (self.repo / "skills/productivity/handoff/SKILL.md").write_text("new")
+        (self.repo / "skills/productivity/catch-up/SKILL.md").write_text("new")
         tx = self.install(*COMPUTE, "--baseline", str(REPO))
         backup = self.state / tx
         saved = next(backup.glob("*/SKILL.md"))
@@ -189,7 +189,7 @@ class Profiles(InstallerCase):
         self.cli(*COMPUTE, code=2)
         self.assertEqual([], list(outside.iterdir()))
         self.root.unlink()
-        path = self.root / "handoff"
+        path = self.root / "catch-up"
         path.mkdir(parents=True)
         (path / "SKILL.md").symlink_to(outside / "absent")
         self.cli(*COMPUTE, code=2)
@@ -209,7 +209,7 @@ class Profiles(InstallerCase):
     def test_bad_catalog_or_incomplete_profile_fails_before_copy(self):
         path = self.fixture()
         data = json.loads(path.read_text())
-        for bad in (["tdd"], ["grilling"], ["unknown"], ["paper-writing"], ["handoff"] * 2, []):
+        for bad in (["tdd"], ["grilling"], ["unknown"], ["paper-writing"], ["catch-up"] * 2, []):
             data["profiles"]["compute"] = {"include": bad}
             path.write_text(json.dumps(data))
             self.cli(*COMPUTE, code=2)
@@ -217,6 +217,37 @@ class Profiles(InstallerCase):
             path.write_text(json.dumps(dict(data, skills=data["skills"] + [entry])))
             self.cli("--tool", "codex", code=2)
         self.assertFalse(self.root.exists())
+
+    def test_replace_handoff_and_restore_previous_menu(self):
+        manifest = self.fixture()
+        data = json.loads(manifest.read_text())
+        old = self.repo / "skills/productivity/handoff"
+        old.mkdir()
+        (old / "SKILL.md").write_text("---\nname: handoff\n---\nold note")
+        previous = json.loads(json.dumps(data))
+        previous["deprecated_skill_names"].remove("handoff")
+        previous["skills"].remove("./skills/productivity/catch-up")
+        previous["skills"].append("./skills/productivity/handoff")
+        selection = previous["profiles"]["compute"]["include"]
+        selection[selection.index("catch-up")] = "handoff"
+        manifest.write_text(json.dumps(previous))
+        args = [*DUAL, "--tool", "agy"]
+        self.install(*args)
+        menu = self.home / ".gemini/config/skills.json"
+        before = menu.read_bytes()
+        manifest.write_text(json.dumps(data))
+        tx = self.install(*args, "--prune")
+        self.cli(*args, "--prune", "--check")
+        self.assertNotIn(b'"handoff"', menu.read_bytes())
+        self.assertIn(b'"catch-up"', menu.read_bytes())
+        for root in (self.root, self.cursor):
+            self.assertFalse((root / "handoff").exists())
+            self.assertTrue((root / "catch-up/continuity.md").is_file())
+        self.cli("--rollback", tx)
+        self.assertEqual(menu.read_bytes(), before)
+        for root in (self.root, self.cursor):
+            self.assertTrue((root / "handoff/SKILL.md").is_file())
+            self.assertFalse((root / "catch-up").exists())
 
     def test_prune_refuses_an_unrecognized_directory_across_targets(self):
         own = self.cursor / "diagnose"
@@ -344,12 +375,12 @@ class Profiles(InstallerCase):
         self.assertEqual([self.root / "writing"], list(self.root.iterdir()))
 
     def test_matching_unmanaged_content_remains_unmanaged_on_partial_install(self):
-        own = self.root / "handoff"
-        shutil.copytree(REPO / "skills/productivity/handoff", own)
+        own = self.root / "catch-up"
+        shutil.copytree(REPO / "skills/productivity/catch-up", own)
         self.install(*COMPUTE)
         self.assertNotIn(str(own), json.loads((self.state / "installed.json").read_text()))
         self.fixture()
-        (self.repo / "skills/productivity/handoff/SKILL.md").write_text("new upstream")
+        (self.repo / "skills/productivity/catch-up/SKILL.md").write_text("new upstream")
         self.cli(*COMPUTE, code=2)
         self.install(*COMPUTE, "--baseline", str(REPO))
         self.assertEqual("new upstream", (own / "SKILL.md").read_text())
@@ -358,12 +389,12 @@ class Profiles(InstallerCase):
         manifest = self.fixture()
         tx = self.install(*COMPUTE)
         data = json.loads(manifest.read_text())
-        data["skills"].remove("./skills/productivity/handoff")
+        data["skills"].remove("./skills/productivity/catch-up")
         manifest.write_text(json.dumps(data))
         out = self.cli("--rollback", tx, code=2)
         self.assertIn("original release", out)
-        self.assertTrue((self.root / "handoff/SKILL.md").is_file())
-        data["deprecated_skill_names"].append("handoff")
+        self.assertTrue((self.root / "catch-up/SKILL.md").is_file())
+        data["deprecated_skill_names"].append("catch-up")
         manifest.write_text(json.dumps(data))
         self.cli("--rollback", tx)
         self.assertFalse(self.root.exists())
@@ -388,11 +419,11 @@ class Profiles(InstallerCase):
     def test_shared_directory_mode_survives_update(self):
         self.fixture()
         self.install(*COMPUTE)
-        local = self.root / "handoff"
+        local = self.root / "catch-up"
         local.chmod(0o2775)
         if local.stat().st_mode & 0o7777 != 0o2775:
             self.skipTest("filesystem does not support setgid directories")
-        src = self.repo / "skills/productivity/handoff/SKILL.md"
+        src = self.repo / "skills/productivity/catch-up/SKILL.md"
         src.write_bytes(src.read_bytes() + b"\nrevision\n")
         tx = self.install(*COMPUTE)
         self.assertEqual(0o2775, local.stat().st_mode & 0o7777)
@@ -537,10 +568,10 @@ class Antigravity(InstallerCase):
         self.config.parent.mkdir(parents=True)
         original = self.receipt.read_bytes()
         packages = {p: p.stat().st_ino for p in self.root.rglob("*")}
-        args = ["--tool", "agy", "--profile", "macbook", "--manifest-only", "--agy-exclude", "handoff"]
+        args = ["--tool", "agy", "--profile", "macbook", "--manifest-only", "--agy-exclude", "catch-up"]
         self.assertIn(f"add {self.config}\nChanges: 1\n", self.cli(*args, "--dry-run"))
         tx = self.install(*args)
-        skip = set(self.catalog["profiles"]["macbook"]["exclude"]) | {"handoff"}
+        skip = set(self.catalog["profiles"]["macbook"]["exclude"]) | {"catch-up"}
         expected = sorted({Path(p).name for p in self.catalog["skills"]} - skip)
         self.assertEqual(self.manifest(expected), json.loads(self.config.read_bytes()))
         self.cli(*args, "--check")
@@ -559,7 +590,7 @@ class Antigravity(InstallerCase):
         for flags in [("--prune",), ("--tool", "cursor"), ("--tool", "all")]:
             self.cli(*self.args, "--manifest-only", *flags, code=2)
         self.cli(*COMPUTE, "--manifest-only", code=2)
-        self.cli(*COMPUTE, "--agy-exclude", "handoff", code=2)
+        self.cli(*COMPUTE, "--agy-exclude", "catch-up", code=2)
         self.cli(*self.args, "--scope", "repo", code=2)
         self.cli(*self.args, "--scope", "legacy", code=2)
         self.cli(*self.args, "--agy-exclude", "research", code=2)
@@ -580,8 +611,8 @@ class Antigravity(InstallerCase):
         personal["entries"].extend(self.manifest(self.selection)["entries"])
         self.assertEqual(personal, json.loads(first))
         self.assertEqual(0o640, self.config.stat().st_mode & 0o777)
-        refresh = self.install(*self.args, "--agy-exclude", "handoff")
-        personal["entries"][-1]["include_only"].remove("handoff")
+        refresh = self.install(*self.args, "--agy-exclude", "catch-up")
+        personal["entries"][-1]["include_only"].remove("catch-up")
         self.assertEqual(personal, json.loads(self.config.read_bytes()))
         self.cli("--rollback", tx, code=2)
         self.cli("--rollback", refresh)
@@ -597,7 +628,7 @@ class Antigravity(InstallerCase):
         self.config.write_bytes(original)
         tx = self.install(*self.args)
         self.assertNotIn(str(self.config), json.loads(self.receipt.read_text()))
-        self.cli(*self.args, "--agy-exclude", "handoff", code=2)
+        self.cli(*self.args, "--agy-exclude", "catch-up", code=2)
         self.cli("--rollback", tx)
         self.assertEqual(original, self.config.read_bytes())
 
@@ -635,7 +666,7 @@ class Antigravity(InstallerCase):
         args = [*self.args, "--method", "symlink"]
         self.install(*args)
         self.assertFalse(self.config.is_symlink())
-        self.assertTrue((self.root / "handoff").is_symlink())
+        self.assertTrue((self.root / "catch-up").is_symlink())
         self.cli(*args, "--manifest-only", "--check")
 
     def test_user_edit_blocks_refresh_and_rollback(self):
@@ -644,7 +675,7 @@ class Antigravity(InstallerCase):
         self.cli(*self.args, code=2)
         self.cli("--rollback", tx, code=2)
         self.assertEqual('{"custom": "do not overwrite"}', self.config.read_text())
-        self.assertTrue((self.root / "handoff").exists())
+        self.assertTrue((self.root / "catch-up").exists())
 
     def test_rollback_allowlist_does_not_extend_to_other_gemini_files(self):
         tx = self.install(*self.args)
@@ -663,7 +694,7 @@ seal.write_text(json.dumps(dict(digest=install.digest(record), count=len(plan['c
 """, args=["--rollback", tx])
         self.assertIn("rollback target outside", result)
         self.assertEqual(self.config.read_bytes(), other.read_bytes())
-        self.assertTrue((self.root / "handoff").exists())
+        self.assertTrue((self.root / "catch-up").exists())
 
     def test_racing_user_file_survives_and_packages_are_undone(self):
         self.injected("""
@@ -691,7 +722,7 @@ def fail(src, dst):
         assert dst.is_file()
     replace(src, dst)
 os.replace = fail
-""", args=[*self.args, "--agy-exclude", "handoff"])
+""", args=[*self.args, "--agy-exclude", "catch-up"])
         self.assertIn("simulated receipt failure", result)
         self.assertEqual(original, self.config.read_bytes())
         self.assertEqual(prior, self.receipt.read_bytes())
@@ -710,7 +741,7 @@ def edit(src, dst):
     else:
         replace(src, dst)
 os.replace = edit
-""", args=[*self.args, "--agy-exclude", "handoff"])
+""", args=[*self.args, "--agy-exclude", "catch-up"])
         self.assertIn("changed during replacement", result)
         self.assertEqual("concurrent edit", self.config.read_text())
 

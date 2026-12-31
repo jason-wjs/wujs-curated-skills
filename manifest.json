@@ -13,8 +13,8 @@
     "./skills/engineering/tdd",
     "./skills/engineering/to-spec",
     "./skills/engineering/to-tickets",
+    "./skills/productivity/catch-up",
     "./skills/productivity/grilling",
-    "./skills/productivity/handoff",
     "./skills/productivity/teach",
     "./skills/productivity/write-a-skill",
     "./skills/tools/bcecmd",
@@ -33,6 +33,7 @@
     "./skills/writing/rebuttal-writing"
   ],
   "deprecated_skill_names": [
+    "handoff",
     "ask-matt",
     "diagnose",
     "shared-server-codex-isolation",
@@ -73,7 +74,7 @@
         "diagnosing-bugs",
         "tdd",
         "gpu-orchestration",
-        "handoff",
+        "catch-up",
         "bcecmd",
         "pueue"
       ]
